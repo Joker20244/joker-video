@@ -4347,7 +4347,7 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
         if (l.kind === 'code') {
           try {
             l._fn = new Function('ctx', 't', 'W', 'H', 'C', 'U', 'T', 'D', 'K', 'G',
-              '"use strict";' + l.code + '\n//# sourceURL=joker-layer.js');
+              '"use strict";{' + l.code + '\n;}\n//# sourceURL=joker-layer.js');
           } catch (e) {
             l._fn = null;
           }
@@ -4655,7 +4655,7 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
       let same = false;
-      try { new Function('C', 'U', 'T', 'D', 'K', 'G', '"use strict";\n' + lines.slice(0, mid).join('\n') + '\n;'); }
+      try { new Function('C', 'U', 'T', 'D', 'K', 'G', '"use strict";{\n' + lines.slice(0, mid).join('\n') + '\n;}'); }
       catch (e) { same = String(e.message) === msg; }
       if (same) { bad = mid; hi = mid - 1; } else lo = mid + 1;
     }
@@ -4684,7 +4684,7 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
   /* ---------- تجميع الكود ---------- */
   function compile(code) {
     const factory = new Function('C', 'U', 'T', 'D', 'K', 'G', `
-      "use strict";
+      "use strict"; {
       ${code}
       ;return {
         duration: (typeof DURATION !== "undefined" ? DURATION : (typeof duration !== "undefined" ? duration : 10)),
@@ -4694,6 +4694,7 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
           return { a: sc.a, b: sc.b, name: sc.name || "", caps: sc.caps || [], slams: sc.slams || [] };
         }) : null
       };
+      }
       //# sourceURL=joker-code.js
     `);
     const mod = factory(C, U, T, D, K, window.KIT.G);
