@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#060A18">
-<meta name="build" content="v6.5 open-file">
+<meta name="build" content="v6.7 code-studio">
 <title>جوكر موشن — كود يطلع فيديو</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -602,7 +602,8 @@ footer .specLink{display:inline-block;margin-top:8px;color:var(--orange2);text-d
       <div class="tl-empty">حمّل مشروع عشان تشوف الخط الزمني</div>
     </div>
     <div class="tl-inspect" id="tlInspect"></div>
-    <div style="margin-top:10px"><button class="btn primary" id="studioBtn">افتح الاستوديو</button></div>
+    <div style="margin-top:10px"><button class="btn primary" id="studioBtn">افتح الاستوديو</button>
+      <button class="btn" id="studioCodeBtn" type="button" style="margin-top:8px">افتح الاستوديو (من الكود)</button></div>
     <div class="layer-insp" id="layerInsp"></div>
     <div class="mediahd">
       <b>النسخ</b>
@@ -4680,7 +4681,10 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
       ;return {
         duration: (typeof DURATION !== "undefined" ? DURATION : (typeof duration !== "undefined" ? duration : 10)),
         frame: (typeof frame !== "undefined" ? frame : null),
-        sfx: (typeof SFX !== "undefined" && Array.isArray(SFX)) ? SFX : []
+        sfx: (typeof SFX !== "undefined" && Array.isArray(SFX)) ? SFX : [],
+        codeScenes: (typeof SCENES !== "undefined" && Array.isArray(SCENES)) ? SCENES.map(function (sc) {
+          return { a: sc.a, b: sc.b, name: sc.name || "", caps: sc.caps || [], slams: sc.slams || [] };
+        }) : null
       };
       //# sourceURL=joker-code.js
     `);
@@ -4806,6 +4810,7 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     }
     try {
       state.comp = compile(code);
+      state.codeScenes = state.comp.codeScenes || null;
       state.duration = state.comp.duration;
       pvT = 0;
       updateChips();
@@ -6106,6 +6111,7 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     }
     function wireTimeline() {
       if (!tlBox || !state.project) return;
+      if (state.codeProjectMode) return;   // من الكود: للعرض بس، مفيش سحب أو تعديل
       const p = state.project;
       const D = tlDur();
       // سحب المشهد: تغيير at
@@ -6632,8 +6638,33 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
       };
       ST.raf = requestAnimationFrame(step);
     }
+    function codeProject() {
+      const cs = state.codeScenes;
+      if (!cs || !cs.length) return null;
+      const scenes = cs.map(function (sc) {
+        const layers = [];
+        (sc.caps || []).forEach(function (c) {
+          const from = Math.max(0, c[0] - sc.a), to = Math.max(from + 0.1, c[1] - sc.a);
+          layers.push({ kind: 'text', text: c[2], from: from, to: to, codeDerived: true });
+        });
+        (sc.slams || []).forEach(function (sl) {
+          layers.push({ kind: 'text', text: sl[2], from: Math.max(0, sl[0]), to: Math.max(0.1, sl[0] + sl[1]), codeDerived: true, slam: true });
+        });
+        return { at: sc.a, dur: Math.max(0.1, sc.b - sc.a), layers: layers };
+      });
+      return {
+        schema: 'joker.project', version: 1, name: 'من الكود — ' + cs.length + ' مشاهد',
+        size: { w: 1080, h: 1920 }, fps: state.fps, duration: state.duration,
+        scenes: scenes, codeDerived: true
+      };
+    }
+
     function openStudio() {
-      if (!state.project) { toast('افتح مشروع الأول', true); return; }
+      if (!state.project) {
+        const cp = codeProject();
+        if (!cp) { toast('الكود مش فيه SCENES — مفيش طبقات أطلّعها', true); return; }
+        state.project = cp; state.codeProjectMode = true;
+      }
       ST.open = true;
       stEl.classList.add('on');
       document.body.style.overflow = 'hidden';
@@ -6646,6 +6677,7 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
       stEl.classList.remove('on');
       document.body.style.overflow = '';
       pvT = ST.t;
+      if (state.codeProjectMode) { state.project = null; state.codeProjectMode = false; }
       renderTimeline();
     }
     window.__openStudio = openStudio;
@@ -6800,6 +6832,8 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     })();
 
     // زر الاستوديو في تاب المشروع
+    const stBtnCode = $('#studioCodeBtn');
+    if (stBtnCode) stBtnCode.onclick = () => { openStudio(); };
     const stBtn = $('#studioBtn');
     if (stBtn) stBtn.onclick = openStudio;
     window.addEventListener('resize', () => { if (ST.open) { stFit(); stTimeline(); stDraw(); } });
