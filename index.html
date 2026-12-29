@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.29.3";
+window.JM_BUILD = "2026.12.29.4";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -197,9 +197,9 @@ header.top{display:flex;align-items:center;gap:12px;padding:22px 4px 16px}
   position:relative;border-radius:18px;overflow:hidden;
   background:#04070F;border:1px solid rgba(255,255,255,.1);
   box-shadow:0 24px 60px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.04);
-  max-height:62vh;
+  max-width:100%;
 }
-#preview{display:block;height:auto;max-height:62vh;width:auto;max-width:100%}
+#preview{display:block;height:auto;width:auto;max-height:none;max-width:100%;object-fit:contain}
 #pvOverlay{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #pvOverlay.on{cursor:grab}
 .layer-insp{margin-top:10px;border-radius:14px;border:1px solid rgba(255,122,24,.35);background:rgba(255,122,24,.07);padding:10px 12px;display:none}
@@ -4790,14 +4790,52 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
 
   function preset() { return PRESETS[state.aspect]; }
 
+  // الكانفس بيتحسب بالبكسل صراحةً عشان الفريم كله يبان متوسّط (letterbox) وميتقطعش أبداً:
+  // العرض المتاح = عرض الكارت (بحد أقصى 430)، والطول المتاح = 62% من الشاشة الظاهرة فعلاً
+  // (visualViewport على الموبايل، عشان شريط المتصفح اللي بيفتح ويقفل).
   function setupPreview() {
     const p = preset();
-    pvScale = Math.min(0.5, 430 / p.w);
-    pv.width = Math.round(p.w * pvScale);
-    pv.height = Math.round(p.h * pvScale);
+    const card = pv.closest ? pv.closest('.card') : null;
+    const vw = (window.visualViewport && window.visualViewport.width) || window.innerWidth || 393;
+    const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 800;
+    const cardW = card ? card.clientWidth : vw;
+    const availW = Math.max(120, Math.min(430, (cardW || vw) - 34));
+    const availH = Math.max(160, Math.round(vh * 0.62));
+    const fit = Math.min(availW / p.w, availH / p.h);
+    const cssW = Math.max(1, Math.round(p.w * fit));
+    const cssH = Math.max(1, Math.round(p.h * fit));
+    pvScale = Math.min(0.5, Math.max(0.1, fit));
+    pv.width = Math.max(1, Math.round(p.w * pvScale));
+    pv.height = Math.max(1, Math.round(p.h * pvScale));
     pv.style.aspectRatio = p.w + ' / ' + p.h;
-    pv.style.width = '100%';
-    pv.style.maxWidth = Math.min(430, p.w) + 'px';
+    pv.style.width = cssW + 'px';
+    pv.style.height = cssH + 'px';
+    pv.style.maxWidth = 'none';
+    pv.style.maxHeight = 'none';
+    pv.style.objectFit = 'contain';
+    const fr = pv.parentElement;
+    if (fr) {
+      // الإطار بياخد مقاس الكانفس بالظبط (fit-content) فمفيش قص من أي ناحية
+      fr.style.width = 'fit-content';
+      fr.style.height = 'fit-content';
+      fr.style.maxWidth = '100%';
+      fr.style.maxHeight = 'none';
+      fr.style.flex = '0 0 auto';
+    }
+    const ov = document.getElementById('pvOverlay');
+    if (ov) {
+      ov.width = pv.width; ov.height = pv.height;
+      ov.style.width = cssW + 'px'; ov.style.height = cssH + 'px';
+    }
+  }
+  // أي تغيير في حجم الشاشة (شريط المتصفح، لف الموبايل) بيعيد حساب المقاس وبيرسم فريم فوراً
+  function refitPreview() {
+    try { setupPreview(); } catch (e) { }
+    if (state.comp) {
+      const p = preset();
+      try { drawAt(pctx, state.comp.frame, pvT, p.w, p.h, pvScale, () => { }); } catch (e) { }
+      if (state.sel && state.project) { try { drawOverlay(); } catch (e) { } }
+    }
   }
 
   // كل فريم بيبدأ من حالة نضيفة وينتهي بحالة نضيفة: لو الكود ساب save/restore مش متوازن
@@ -4819,12 +4857,35 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
   }
   function drawAt(ctx, fn, t, W, H, scale, errOut) {
     resetCtx(ctx);
-    try { ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); } catch (e) { }
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    const cw = (ctx.canvas && ctx.canvas.width) || Math.round(W * scale);
+    const ch = (ctx.canvas && ctx.canvas.height) || Math.round(H * scale);
+    try { ctx.clearRect(0, 0, cw, ch); } catch (e) { }
+    // الفريم بيتوسط جوه الكانفس بمقاس يحافظ على نسبته (letterbox)، فمستحيل يتقطع من الجنب
+    let sc = Math.min(cw / W, ch / H);
+    if (!isFinite(sc) || sc <= 0) sc = scale || 1;
+    const ox = (cw - W * sc) / 2, oy = (ch - H * sc) / 2;
     ctx.fillStyle = '#060A18';
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, cw, ch);
+
+    // بعض الملفات بتنادي ctx.setTransform جوه الفريم (خلفية مثلًا). من غير الحماية دي
+    // النداء ده بيلغي مقاس المعاينة ويرسم الفريم بحجمه الكامل جوه كانفس صغير،
+    // وده اللي كان بيبان كأن المعاينة بتعمل زوم ومقطوعة. هنا كل setTransform
+    // بيتحسب فوق مقاس العرض بدل ما يلغيه.
+    const origSet = ctx.setTransform, origReset = ctx.resetTransform;
+    const B = [sc, 0, 0, sc, ox, oy];
+    const applyBase = () => { try { origSet.apply(ctx, B); } catch (e) { } };
+    applyBase();
+    ctx.setTransform = function (a, b, c, d, e, f) {
+      if (a && typeof a === 'object') { const m = a; a = m.a; b = m.b; c = m.c; d = m.d; e = m.e; f = m.f; }
+      if (a === undefined || a === null) { applyBase(); return; }
+      const m = [B[0] * a + B[2] * b, B[1] * a + B[3] * b,
+                 B[0] * c + B[2] * d, B[1] * c + B[3] * d,
+                 B[0] * e + B[2] * f + B[4], B[1] * e + B[3] * f + B[5]];
+      return origSet.apply(ctx, m);
+    };
+    ctx.resetTransform = function () { applyBase(); };
+
     ctx.save();
-    // بنعدّ حالات save/restore اللي الكود بيفتحها، عشان نقفلها كلها في الآخر
     const origSave = ctx.save, origRestore = ctx.restore;
     let depth = 0;
     ctx.save = function () { depth++; return origSave.call(ctx); };
@@ -4835,12 +4896,12 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
       if (errOut) errOut(e);
     } finally {
       ctx.save = origSave; ctx.restore = origRestore;
+      ctx.setTransform = origSet; ctx.resetTransform = origReset;
       while (depth > 0) { try { origRestore.call(ctx); } catch (e) { } depth--; }
       try { origRestore.call(ctx); } catch (e) { }
       resetCtx(ctx);
     }
   }
-
 
   /* ---------- صوت المعاينة ---------- */
   const pvA = { ctx: null, muted: false };
@@ -7248,6 +7309,9 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     buildWorker();
     wire();
     setupPreview();
+    window.addEventListener('resize', refitPreview);
+    window.addEventListener('orientationchange', () => setTimeout(refitPreview, 120));
+    if (window.visualViewport) { try { window.visualViewport.addEventListener('resize', refitPreview); } catch (e) { } }
     syncSeg();
 
     const saved = (function () {
