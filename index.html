@@ -4,6 +4,65 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#060A18">
+<script>
+/* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
+   ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
+   ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
+window.JM_BUILD = "2026.12.29.2";
+(function () {
+  var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
+  function banner(published) {
+    if (document.getElementById("jmStaleBuild")) return;
+    var d = document.createElement("div");
+    d.id = "jmStaleBuild";
+    d.setAttribute("dir", "rtl");
+    d.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:2147483647;background:#FF5C6C;color:#fff;" +
+      "font:600 14px/1.6 system-ui,-apple-system,sans-serif;padding:10px 14px;display:flex;gap:12px;" +
+      "align-items:center;justify-content:center;flex-wrap:wrap;box-shadow:0 -4px 18px rgba(0,0,0,.35)";
+    var t = document.createElement("span");
+    t.textContent = "الصفحة اللي مفتوحة عندك نسخة قديمة (" + RUNNING + ") — فيه نسخة أحدث (" + published + ")";
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = "حدّث الصفحة";
+    b.style.cssText = "background:#fff;color:#111;border:0;border-radius:10px;padding:7px 14px;font:700 14px system-ui,sans-serif;cursor:pointer";
+    b.onclick = function () { hardReload(); };
+    d.appendChild(t); d.appendChild(b);
+    if (document.body) document.body.appendChild(d);
+    else document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(d); });
+  }
+  function hardReload() {
+    var u = new URL(location.href);
+    u.searchParams.set("_b", String(Date.now()));
+    location.replace(u.toString());
+  }
+  function check() {
+    if (busy) return;
+    busy = true;
+    fetch("version.json?_=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (v) {
+        busy = false;
+        if (!v || !v.build || v.build === RUNNING) return;
+        var tried = null;
+        try { tried = sessionStorage.getItem(KEY); } catch (e) {}
+        if (tried !== v.build) {
+          try { sessionStorage.setItem(KEY, v.build); } catch (e) {}
+          var u = new URL(location.href);
+          u.searchParams.set("_b", v.build);
+          location.replace(u.toString());
+          return;
+        }
+        banner(v.build);
+      })
+      .catch(function () { busy = false; });
+  }
+  if (location.protocol !== "file:") {
+    check();
+    setInterval(check, 300000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+  }
+})();
+</script>
 <meta name="build" content="v6.7 code-studio">
 <title>جوكر موشن — كود يطلع فيديو</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4324,7 +4383,7 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
         ctx.drawImage(el, -dw / 2, -dh / 2, dw, dh);
       }
     } else if (l.kind === 'code' && typeof l._fn === 'function') {
-      l._fn(ctx, t, W, H);
+      l._fn(ctx, t, W, H, l.__jm);
     }
     ctx.restore();
   }
@@ -4346,8 +4405,9 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
       sc.layers.forEach((l) => {
         if (l.kind === 'code') {
           try {
-            l._fn = new Function('ctx', 't', 'W', 'H', 'C', 'U', 'T', 'D', 'K', 'G',
-              '"use strict";{' + l.code + '\n;}\n//# sourceURL=joker-layer.js');
+            l.__jm = { C: KIT.C, U: KIT.U, T: KIT.T, D: KIT.D, K: KIT.K, G: KIT.G };
+            l._fn = new Function('ctx', 't', 'W', 'H', '__jm',
+              CODE_HEAD + l.code + '\n;}\n}).call(undefined)\n//# sourceURL=joker-layer.js');
           } catch (e) {
             l._fn = null;
           }
@@ -4655,7 +4715,7 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
       let same = false;
-      try { new Function('C', 'U', 'T', 'D', 'K', 'G', '"use strict";{\n' + lines.slice(0, mid).join('\n') + '\n;}'); }
+      try { new Function('__jm', wrapCode(lines.slice(0, mid).join('\n'))); }
       catch (e) { same = String(e.message) === msg; }
       if (same) { bad = mid; hi = mid - 1; } else lo = mid + 1;
     }
@@ -4677,27 +4737,31 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
   function userLine(n, code) {
     if (!n) return null;
     const total = String(code || '').split('\n').length;
-    const cand = n - 2;               // أول سطرين في الدالة مش من كودك
+    const cand = n - CODE_LINES_BEFORE;   // السطور اللي الأداة بتضيفها قبل كودك
     return (cand >= 1 && cand <= total) ? cand : null;
   }
 
   /* ---------- تجميع الكود ---------- */
+  // كود المستخدم بيتنفّذ في سكوب خاص بيه لوحده. القيم الستة (C,U,T,D,K,G) بتوصل له من برّه
+  // السكوب كـ closure، فأي تعريف هو بيعمله بنفس الاسم (const / let / var / function) بيغطيهم
+  // بدل ما يتصادم معاهم، والأداة مش بترجع تستخدم الستة دول بعد كده خالص.
+  const CODE_HEAD = '\n"use strict";\n' +
+    'const C=__jm.C,U=__jm.U,T=__jm.T,D=__jm.D,K=__jm.K,G=__jm.G;\n' +
+    'return (function(){\n{\n';
+  const CODE_TAIL = '\n;return {\n' +
+    '        duration: (typeof DURATION !== "undefined" ? DURATION : (typeof duration !== "undefined" ? duration : 10)),\n' +
+    '        frame: (typeof frame !== "undefined" ? frame : null),\n' +
+    '        sfx: (typeof SFX !== "undefined" && Array.isArray(SFX)) ? SFX : [],\n' +
+    '        codeScenes: (typeof SCENES !== "undefined" && Array.isArray(SCENES)) ? SCENES.map(function (sc) {\n' +
+    '          return { a: sc.a, b: sc.b, name: sc.name || "", caps: sc.caps || [], slams: sc.slams || [] };\n' +
+    '        }) : null\n' +
+    '      };\n}\n}).call(undefined)';
+  const CODE_LINES_BEFORE = 5;   // سطور بتتضاف قبل كود المستخدم (عشان أرقام السطور في رسالة الغلط)
+  function wrapCode(code) { return CODE_HEAD + code + CODE_TAIL; }
+
   function compile(code) {
-    const factory = new Function('C', 'U', 'T', 'D', 'K', 'G', `
-      "use strict"; {
-      ${code}
-      ;return {
-        duration: (typeof DURATION !== "undefined" ? DURATION : (typeof duration !== "undefined" ? duration : 10)),
-        frame: (typeof frame !== "undefined" ? frame : null),
-        sfx: (typeof SFX !== "undefined" && Array.isArray(SFX)) ? SFX : [],
-        codeScenes: (typeof SCENES !== "undefined" && Array.isArray(SCENES)) ? SCENES.map(function (sc) {
-          return { a: sc.a, b: sc.b, name: sc.name || "", caps: sc.caps || [], slams: sc.slams || [] };
-        }) : null
-      };
-      }
-      //# sourceURL=joker-code.js
-    `);
-    const mod = factory(C, U, T, D, K, window.KIT.G);
+    const factory = new Function('__jm', wrapCode(code) + '\n//# sourceURL=joker-code.js');
+    const mod = factory({ C: C, U: U, T: T, D: D, K: K, G: window.KIT.G });
     if (typeof mod.frame !== 'function') throw new Error('لازم الكود يكون فيه: function frame(ctx, t, W, H) { ... }');
     let dur = Number(mod.duration);
     if (!isFinite(dur) || dur <= 0) {
