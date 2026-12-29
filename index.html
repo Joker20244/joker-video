@@ -4804,7 +4804,14 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     const fit = Math.min(availW / p.w, availH / p.h);
     const cssW = Math.max(1, Math.round(p.w * fit));
     const cssH = Math.max(1, Math.round(p.h * fit));
-    pvScale = Math.min(0.5, Math.max(0.1, fit));
+    // المعاينة كانت بترسم على ٣٥٪ من مقاس التصميم وبعدين تتكبّر في الشاشة، فبتطلع مهزوزة.
+    // دلوقتي الباكينج ستور بيتحسب على بكسل الشاشة الفعلي (devicePixelRatio) وبحد أقصى للذاكرة.
+    const dpr = Math.min(3, Math.max(1, window.devicePixelRatio || 1));
+    const wanted = Math.max(fit, (cssW * dpr) / p.w);
+    let scale = Math.min(1.5, Math.max(0.1, wanted));
+    const maxPx = 1600 * 1600;
+    if (p.w * p.h * scale * scale > maxPx) scale = Math.sqrt(maxPx / (p.w * p.h));
+    pvScale = scale;
     pv.width = Math.max(1, Math.round(p.w * pvScale));
     pv.height = Math.max(1, Math.round(p.h * pvScale));
     pv.style.aspectRatio = p.w + ' / ' + p.h;
