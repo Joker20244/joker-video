@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.29.2";
+window.JM_BUILD = "2026.12.29.3";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -4800,17 +4800,44 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     pv.style.maxWidth = Math.min(430, p.w) + 'px';
   }
 
+  // كل فريم بيبدأ من حالة نضيفة وينتهي بحالة نضيفة: لو الكود ساب save/restore مش متوازن
+  // أو تحويل/شفافية/خط مش مرجّعهم، مش بينفع يتسرّب للفريم اللي بعده (كان بيبان كزوم مستمر).
+  const CTX_RESET = ['globalAlpha', 'globalCompositeOperation', 'lineWidth', 'lineCap', 'lineJoin',
+    'miterLimit', 'shadowBlur', 'shadowColor', 'shadowOffsetX', 'shadowOffsetY',
+    'lineDashOffset', 'textAlign', 'textBaseline', 'direction', 'font', 'filter'];
+  function resetCtx(ctx) {
+    try { ctx.setTransform(1, 0, 0, 1, 0, 0); } catch (e) { }
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.lineWidth = 1; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.miterLimit = 10;
+    ctx.shadowBlur = 0; ctx.shadowColor = 'rgba(0,0,0,0)'; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0;
+    ctx.lineDashOffset = 0;
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '10px sans-serif';
+    try { ctx.setLineDash([]); } catch (e) { }
+    try { ctx.filter = 'none'; } catch (e) { }
+  }
   function drawAt(ctx, fn, t, W, H, scale, errOut) {
+    resetCtx(ctx);
+    try { ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); } catch (e) { }
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.fillStyle = '#060A18';
     ctx.fillRect(0, 0, W, H);
     ctx.save();
+    // بنعدّ حالات save/restore اللي الكود بيفتحها، عشان نقفلها كلها في الآخر
+    const origSave = ctx.save, origRestore = ctx.restore;
+    let depth = 0;
+    ctx.save = function () { depth++; return origSave.call(ctx); };
+    ctx.restore = function () { depth--; return origRestore.call(ctx); };
     try {
       fn(ctx, t, W, H);
     } catch (e) {
       if (errOut) errOut(e);
     } finally {
-      ctx.restore();
+      ctx.save = origSave; ctx.restore = origRestore;
+      while (depth > 0) { try { origRestore.call(ctx); } catch (e) { } depth--; }
+      try { origRestore.call(ctx); } catch (e) { }
+      resetCtx(ctx);
     }
   }
 
