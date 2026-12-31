@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.8";
+window.JM_BUILD = "2026.12.31.9";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -658,6 +658,8 @@ footer .specLink{display:inline-block;margin-top:8px;color:var(--orange2);text-d
 .jmfull canvas{max-height:100vh!important;max-width:100vw!important;width:auto!important;height:auto!important}
 body.jmfullbody{overflow:hidden}
 #jmSfx.on{color:#57D57E}
+
+#jmEstOut.on{display:block!important}
 </style>
 </head>
 <body>
@@ -674,7 +676,7 @@ body.jmfullbody{overflow:hidden}
       <b>جوكر <span>موشن</span></b>
       <small>كود يطلع فيديو — من غير أي برنامج</small>
     </div>
-    <div class="badge">v3.8 · بيت رندر على تليفونك</div>
+    <div class="badge">v3.9 · بيت رندر على تليفونك</div>
   </header>
 
   <div class="resume" id="resume">
@@ -982,6 +984,12 @@ body.jmfullbody{overflow:hidden}
       <span class="sub">بيتحسب ويترندر هنا</span>
     </div>
     <button class="go" id="goBtn">حوّله فيديو</button>
+    <div class="jmtools" style="margin-top:9px">
+      <button class="btn ghost" id="jmEst" type="button">قدّر الوقت</button>
+      <button class="btn ghost" id="jmAuto" type="button">جودة تلقائية</button>
+      <button class="btn ghost" id="jmTwo" type="button">رندر ٩:١٦ و١٦:٩</button>
+    </div>
+    <div id="jmEstOut" style="display:none;margin-top:9px;border-radius:13px;padding:11px 12px;background:#080D1E;border:1px solid rgba(255,255,255,.1)"></div>
     <div class="errbox" id="errBox"></div>
 
     <div class="prog" id="prog">
@@ -9036,6 +9044,124 @@ function frame(c, t, W, H) {
     // SPEC
     const sp = $('#jmSpec');
     if (sp) sp.onclick = exportSpec;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+})();
+
+</script>
+
+<script>
+/* ================= جوكر موشن — دفعة ٥: تقدير الوقت، جودة تلقائية، رندر نسختين ================= */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  function toast(m, b) {
+    const t = $('#toast'); if (!t) return;
+    t.textContent = m; t.classList.toggle('bad', !!b); t.classList.add('on');
+    clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('on'), 3600);
+  }
+  const st = () => (window.__jm && window.__jm.state) || {};
+  const WH = { '9:16': [1080, 1920], '16:9': [1920, 1080], '1:1': [1080, 1080], '4:5': [1080, 1350] };
+  function fmt(s) {
+    s = Math.max(0, Math.round(s));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  /* ---------- ٢٩ + ٣٣: قياس فريم واحد وتقدير وقت الرندر + جودة تلقائية ---------- */
+  async function measure() {
+    const s = st();
+    if (!s.comp || !s.comp.frame) { toast('مفيش كود شغال — الزق كود الأول', true); return null; }
+    const a = s.aspect || '9:16';
+    const wh = WH[a] || WH['9:16'];
+    const cv = document.createElement('canvas');
+    cv.width = wh[0]; cv.height = wh[1];
+    const cx = cv.getContext('2d', { alpha: false });
+    const dur = Math.max(0.4, Number(s.duration) || 10);
+    const N = 4;
+    const t0 = performance.now();
+    let err = null;
+    for (let i = 0; i < N; i++) {
+      const t = (dur * (i + 0.5)) / N;
+      try { s.comp.frame(cx, t, wh[0], wh[1]); }
+      catch (e) { err = e.message; break; }
+    }
+    const ms = (performance.now() - t0) / N;
+    if (err) { toast('الفريم بطلع غلط: ' + err, true); return null; }
+    const fps = Number(s.fps) || 30;
+    const frames = Math.round(dur * fps);
+    const total = (ms * frames) / 1000;
+    return { ms: ms, frames: frames, total: total, dur: dur, fps: fps };
+  }
+
+  async function estimate(apply) {
+    const btn = $('#jmEst');
+    if (btn) { btn.disabled = true; btn.textContent = 'بيقيس…'; }
+    const r = await measure();
+    if (btn) { btn.disabled = false; btn.textContent = 'قدّر الوقت'; }
+    if (!r) return;
+    const box = $('#jmEstOut');
+    const per = r.ms < 1 ? 'أسرع من مللي ثانية' : Math.round(r.ms) + ' مللي/فريم';
+    let q = '';
+    if (apply) {
+      const pick = r.ms > 90 ? 'low' : r.ms > 35 ? 'mid' : 'high';
+      const b = document.querySelector('[data-q="' + pick + '"]');
+      if (b) b.click();
+      q = pick === 'low' ? 'خفيف' : pick === 'mid' ? 'متوسط' : 'عالي';
+    }
+    if (box) {
+      box.classList.add('on');
+      box.innerHTML = '<div class="ck ok">≈ ' + fmt(r.total) + ' رندر على الجهاز ده (' + r.frames + ' فريم · ' + per + ')</div>' +
+        (q ? '<div class="ck warn">الجودة اتظبطت على «' + q + '» عشان الوقت</div>' : '') +
+        '<div class="ck">الفيلم ' + fmt(r.dur) + ' · ' + r.fps + ' فريم/ثانية</div>';
+    }
+    toast('التقدير: ' + fmt(r.total) + (q ? ' — والجودة بقت ' + q : ''));
+  }
+
+  /* ---------- ٣٦: رندر نسختين ---------- */
+  let busy = false;
+  async function waitIdle() {
+    for (let i = 0; i < 900; i++) {
+      if (!st().rendering) return true;
+      await new Promise(r => setTimeout(r, 400));
+    }
+    return false;
+  }
+  async function renderTwo() {
+    if (busy) return;
+    const s = st();
+    if (!s.comp) { toast('مفيش كود شغال', true); return; }
+    const first = s.aspect || '9:16';
+    const second = first === '9:16' ? '16:9' : '9:16';
+    const btn = $('#jmTwo');
+    busy = true;
+    if (btn) { btn.disabled = true; btn.textContent = 'بيترندر…'; }
+    try {
+      toast('رندر ١: ' + first);
+      const go = $('#goBtn'); if (go) go.click();
+      await new Promise(r => setTimeout(r, 800));
+      await waitIdle();
+      toast('خلصت ' + first + ' — بابدأ ' + second);
+      const b2 = document.querySelector('[data-aspect="' + second + '"]');
+      if (b2) b2.click();
+      await new Promise(r => setTimeout(r, 900));
+      if (go) go.click();
+      await new Promise(r => setTimeout(r, 800));
+      await waitIdle();
+      toast('خلصت النسختين: ' + first + ' و ' + second + ' — في المكتبة');
+    } catch (e) {
+      toast('وقف: ' + e.message, true);
+    } finally {
+      busy = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'رندر ٩:١٦ و١٦:٩'; }
+    }
+  }
+
+  function wire() {
+    const e = $('#jmEst'), a = $('#jmAuto'), t = $('#jmTwo');
+    if (e) e.onclick = () => estimate(false);
+    if (a) a.onclick = () => estimate(true);
+    if (t) t.onclick = renderTwo;
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
