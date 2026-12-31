@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.9";
+window.JM_BUILD = "2026.12.31.10";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -676,7 +676,7 @@ body.jmfullbody{overflow:hidden}
       <b>جوكر <span>موشن</span></b>
       <small>كود يطلع فيديو — من غير أي برنامج</small>
     </div>
-    <div class="badge">v3.9 · بيت رندر على تليفونك</div>
+    <div class="badge">v3.10 · بيت رندر على تليفونك</div>
   </header>
 
   <div class="resume" id="resume">
@@ -750,6 +750,11 @@ body.jmfullbody{overflow:hidden}
     </div>
     <div class="styscen" id="styScen"></div>
     <div class="styhd"><b>أفلام الستايلات</b><span>كل فيلم بيتحفظ بكوده وسيناريوه</span></div>
+    <div class="jmtools" style="margin-bottom:8px">
+      <button class="btn ghost" id="jmExport" type="button">نسخة احتياطية للأفلام</button>
+      <button class="btn ghost" id="jmImport" type="button">استيراد نسخة</button>
+      <input type="file" id="jmImportFile" accept=".json,application/json" hidden>
+    </div>
     <div class="styfilms" id="styFilms"></div>
   </section>
 
@@ -9162,6 +9167,107 @@ function frame(c, t, W, H) {
     if (e) e.onclick = () => estimate(false);
     if (a) a.onclick = () => estimate(true);
     if (t) t.onclick = renderTwo;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+})();
+
+</script>
+
+<script>
+/* ================= جوكر موشن — دفعة ٦: نسخة احتياطية للأفلام + تثبيت على الشاشة ================= */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  function toast(m, b) {
+    const t = $('#toast'); if (!t) return;
+    t.textContent = m; t.classList.toggle('bad', !!b); t.classList.add('on');
+    clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('on'), 3600);
+  }
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  };
+
+  /* ---------- ٤٤: صدّر/استورد أفلامك ---------- */
+  function exportFilms() {
+    const films = LS.get('jm.films', []);
+    const hist = LS.get('jm.hist', []);
+    const pack = {
+      schema: 'joker.motion.backup', v: 1, at: new Date().toISOString(),
+      films: films, hist: hist,
+      code: ($('#code') || {}).value || '',
+      style: LS.get('jm.style', 'sun'), idea: LS.get('jm.lastIdea', '')
+    };
+    const blob = new Blob([JSON.stringify(pack)], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'joker-motion-films-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+    toast('النسخة بتنزل — ' + films.length + ' فيلم محفوظ');
+  }
+  function importFilms(file) {
+    file.text().then(txt => {
+      let d = null;
+      try { d = JSON.parse(txt); } catch (e) { toast('الملف مش JSON صالح', true); return; }
+      if (!d || d.schema !== 'joker.motion.backup') { toast('ده مش ملف نسخة من الأداة', true); return; }
+      const films = Array.isArray(d.films) ? d.films : [];
+      const cur = LS.get('jm.films', []);
+      const seen = {};
+      cur.forEach(f => { seen[(f.idea || '') + '|' + (f.at || '')] = 1; });
+      const merged = cur.slice();
+      films.forEach(f => { if (!seen[(f.idea || '') + '|' + (f.at || '')]) merged.push(f); });
+      LS.set('jm.films', merged.slice(0, 60));
+      if (Array.isArray(d.hist) && d.hist.length) {
+        const h = LS.get('jm.hist', []);
+        LS.set('jm.hist', d.hist.concat(h).slice(0, 10));
+      }
+      if (d.code && !(($('#code') || {}).value || '').trim()) {
+        const ta = $('#code');
+        if (ta) { ta.value = d.code; ta.dispatchEvent(new Event('input', { bubbles: true })); }
+      }
+      toast('اتضاف ' + films.length + ' فيلم من النسخة');
+      const grid = document.getElementById('styGrid');
+      if (window.__jmWireStyles) { /* إعادة رسم قائمة الأفلام */ }
+      const filmsBox = document.getElementById('styFilms');
+      if (filmsBox) filmsBox.dispatchEvent(new Event('jmRefresh'));
+    });
+  }
+
+  /* ---------- ٥٣: تثبيت على الشاشة ---------- */
+  let deferred = null;
+  function wireInstall() {
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault(); deferred = e;
+      const b = $('#jmInstall'); if (b) b.style.display = '';
+    });
+    const b = $('#jmInstall');
+    if (b) b.onclick = async () => {
+      if (!deferred) {
+        toast('من قايمة المتصفح: «إضافة إلى الشاشة الرئيسية»', false);
+        return;
+      }
+      deferred.prompt();
+      const r = await deferred.userChoice;
+      deferred = null;
+      if (r && r.outcome === 'accepted') toast('اتثبتت على الشاشة');
+      else toast('تمام — تقدر تثبتها وقت تاني');
+      b.style.display = 'none';
+    };
+  }
+
+  function wire() {
+    const ex = $('#jmExport'), im = $('#jmImport'), imf = $('#jmImportFile');
+    if (ex) ex.onclick = exportFilms;
+    if (im && imf) {
+      im.onclick = () => imf.click();
+      imf.onchange = e => {
+        const f = e.target.files && e.target.files[0];
+        if (f) importFilms(f);
+        e.target.value = '';
+      };
+    }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
