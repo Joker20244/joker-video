@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.13";
+window.JM_BUILD = "2026.12.31.14";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -676,7 +676,7 @@ body.jmfullbody{overflow:hidden}
       <b>جوكر <span>موشن</span></b>
       <small>كود يطلع فيديو — من غير أي برنامج</small>
     </div>
-    <div class="badge">v3.13 · بيت رندر على تليفونك</div>
+    <div class="badge">v3.14 · بيت رندر على تليفونك</div>
   </header>
 
   <div class="resume" id="resume">
@@ -991,6 +991,17 @@ body.jmfullbody{overflow:hidden}
     </div>
     <button class="go" id="goBtn">حوّله فيديو</button>
     <div class="jmtools" style="margin-top:9px"><button class="btn ghost" id="jmAudition" type="button">اسمع الـ SFX</button></div>
+    <div class="jmtools" style="margin-top:9px;align-items:center">
+      <span style="font-size:11px;color:#93A4C8">رندر جزء:</span>
+      <input id="jmFrom" type="number" step="0.1" min="0" placeholder="من (ث)" style="width:88px;border-radius:10px;background:#080D1E;color:#DDE6FA;border:1px solid rgba(255,255,255,.14);padding:8px;font-size:12px;font-family:inherit">
+      <input id="jmTo" type="number" step="0.1" min="0" placeholder="لـ (ث)" style="width:88px;border-radius:10px;background:#080D1E;color:#DDE6FA;border:1px solid rgba(255,255,255,.14);padding:8px;font-size:12px;font-family:inherit">
+      <button class="btn ghost" id="jmSeg" type="button">رندر الجزء</button>
+      <button class="btn ghost" id="jmToFull" type="button">لآخر الفيلم</button>
+    </div>
+    <div class="jmtools" style="margin-top:6px;align-items:center">
+      <button class="btn ghost" id="jmMatchVoice" type="button">طابق طول الفيلم مع الفويس</button>
+      <span id="jmVoiceLen" style="font-size:11px;color:#7E8FB4"></span>
+    </div>
     <div class="jmtools" style="margin-top:9px">
       <button class="btn ghost" id="jmEst" type="button">قدّر الوقت</button>
       <button class="btn ghost" id="jmAuto" type="button">جودة تلقائية</button>
@@ -9465,6 +9476,127 @@ function frame(c, t, W, H) {
     const vf = $('#voiceFile'), mf = $('#musicFile'), ca = $('#clearAudio');
     [vf, mf, ca].forEach(el => { if (el) el.addEventListener('change', () => setTimeout(fit, 900)); if (el && el.tagName === 'BUTTON') el.addEventListener('click', () => setTimeout(fit, 600)); });
     if (!raf) raf = requestAnimationFrame(tick);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+})();
+
+</script>
+
+<script>
+/* ================= جوكر موشن — دفعة ٩: رندر جزء + مطابقة طول الفيلم مع الفويس ================= */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  function toast(m, b) {
+    const t = $('#toast'); if (!t) return;
+    t.textContent = m; t.classList.toggle('bad', !!b); t.classList.add('on');
+    clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('on'), 3600);
+  }
+  const st = () => (window.__jm && window.__jm.state) || {};
+  function fmt(s) {
+    s = Math.max(0, s);
+    return Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+  }
+
+  /* ---------- ٣٠: رندر جزء من الفيلم ---------- */
+  let segBusy = false;
+  async function renderSegment() {
+    if (segBusy) return;
+    const s = st();
+    if (!s.comp || !s.comp.frame) { toast('مفيش كود شغال — الزق كود الأول', true); return; }
+    const full = Math.max(0.4, Number(s.duration) || 10);
+    const from = Math.max(0, Math.min(full - 0.3, Number(($('#jmFrom') || {}).value) || 0));
+    const to = Math.max(from + 0.3, Math.min(full, Number(($('#jmTo') || {}).value) || full));
+    if (to - from < 0.3) { toast('المدة قصيرة — خليها نص ثانية على الأقل', true); return; }
+    const orig = s.comp;
+    const wrapper = {
+      duration: to - from,
+      frame: function (ctx, t, W, H) { return orig.frame(ctx, t + from, W, H); },
+      sfx: (orig.sfx || []).filter(c => c.t >= from && c.t <= to).map(c => ({ t: c.t - from, type: c.type, vol: c.vol })),
+      codeScenes: null
+    };
+    const prevMode = s.projectMode, prevComp = s.comp, prevDur = s.duration;
+    const btn = $('#jmSeg');
+    segBusy = true;
+    if (btn) { btn.disabled = true; btn.textContent = 'بيترندر…'; }
+    try {
+      s.projectMode = true; s.comp = wrapper; s.duration = wrapper.duration;
+      window.__jm.render();
+      // استنى لحد ما الرندر يبدأ فعلاً (render بيعمل await قبل ما يعلّم rendering)
+      for (let i = 0; i < 60; i++) {
+        if (s.rendering) break;
+        await new Promise(r => setTimeout(r, 200));
+      }
+      for (let i = 0; i < 900; i++) {
+        if (!s.rendering) break;
+        await new Promise(r => setTimeout(r, 400));
+      }
+      toast('خلص الجزء ' + fmt(from) + ' → ' + fmt(to) + ' — في المكتبة');
+    } catch (e) {
+      toast('الجزء وقف: ' + e.message, true);
+    } finally {
+      s.projectMode = prevMode;
+      s.comp = prevComp;
+      s.duration = prevDur;
+      // رجّع المعاينة على الفيلم الكامل
+      const ta = $('#code');
+      if (ta && window.__jm && window.__jm.applyCode) window.__jm.applyCode(ta.value);
+      segBusy = false;
+      if (btn) { btn.disabled = false; btn.textContent = 'رندر الجزء'; }
+    }
+  }
+
+  /* ---------- ٤٠: طابق طول الفيلم مع الفويس ---------- */
+  function setDuration(sec) {
+    const ta = $('#code');
+    if (!ta) return false;
+    let txt = ta.value;
+    sec = Math.round(sec * 10) / 10;
+    if (/(\bconst\s+DURATION\s*=\s*)([0-9.]+)/.test(txt)) txt = txt.replace(/(\bconst\s+DURATION\s*=\s*)([0-9.]+)/, (m, a) => a + sec);
+    else if (/(\bduration\s*[:=]\s*)([0-9.]+)/.test(txt)) txt = txt.replace(/(\bduration\s*[:=]\s*)([0-9.]+)/, (m, a) => a + sec);
+    else txt = 'const DURATION = ' + sec + ';\n' + txt;
+    ta.value = txt;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    if (window.__jm && window.__jm.applyCode) window.__jm.applyCode(txt);
+    return true;
+  }
+  function matchVoice() {
+    const s = st();
+    const v = s.audio && s.audio.voice;
+    if (!v) { toast('محمّلش فويس لسه', true); return; }
+    const d = Math.round(v.duration * 10) / 10;
+    if (d > 600) { toast('الفويس أطول من ١٠ دقايق — الأداة بترندر لحد ٦٠٠ ثانية', true); return; }
+    if (!setDuration(d)) { toast('مش لاقي المحرر', true); return; }
+    toast('طول الفيلم بقى ' + fmt(d) + ' — زي الفويس بالظبط');
+  }
+  function showVoiceLen() {
+    const s = st();
+    const el = $('#jmVoiceLen');
+    if (!el) return;
+    const v = s.audio && s.audio.voice, m = s.audio && s.audio.music;
+    const parts = [];
+    if (v) parts.push('فويس ' + fmt(v.duration));
+    if (m) parts.push('موسيقى ' + fmt(m.duration));
+    if (s.duration) parts.push('فيلم ' + fmt(s.duration));
+    el.textContent = parts.join(' · ');
+  }
+
+  function wire() {
+    const b = $('#jmSeg');
+    if (b) b.onclick = renderSegment;
+    const mv = $('#jmMatchVoice');
+    if (mv) mv.onclick = matchVoice;
+    const setFull = $('#jmToFull');
+    if (setFull) setFull.onclick = () => {
+      const s = st();
+      const to = $('#jmTo');
+      if (to) to.value = String(Math.round((Number(s.duration) || 10) * 10) / 10);
+      const from = $('#jmFrom');
+      if (from && !from.value) from.value = '0';
+    };
+    setInterval(showVoiceLen, 1200);
+    showVoiceLen();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
