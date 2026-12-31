@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.3";
+window.JM_BUILD = "2026.12.31.6";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -618,6 +618,40 @@ footer .specLink{display:inline-block;margin-top:8px;color:var(--orange2);text-d
 .styfilm span{color:#7E8FB4;font-size:10.5px;white-space:nowrap}
 .styempty{color:#7E8FB4;font-size:11.5px;padding:12px;border-radius:12px;background:rgba(255,255,255,.03);text-align:center}
 @media(max-width:360px){.stygrid{grid-template-columns:1fr}.styrow{grid-template-columns:1fr}}
+/* ================= أدوات المحرر والتحقق ================= */
+.jmtools{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.jmtools .btn{min-height:40px;padding:0 12px;font-size:12px}
+.jmcount{margin-top:7px;font-size:10.5px;color:#7E8FB4;display:flex;gap:10px;flex-wrap:wrap}
+.jmcount b{color:#FFB067;font-weight:700}
+.jmcount.warn b{color:#FF5C6C}
+#jmHist{display:none;margin-top:9px;border-radius:13px;background:#080D1E;border:1px solid rgba(255,255,255,.1);overflow:hidden}
+#jmHist.on{display:block}
+#jmHist .hrow{display:flex;align-items:center;gap:8px;padding:9px 11px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer}
+#jmHist .hrow:last-child{border-bottom:0}
+#jmHist .hrow b{color:#fff;font-size:11.5px;flex:1}
+#jmHist .hrow span{color:#7E8FB4;font-size:10.5px}
+#jmHist .hrow:hover{background:rgba(255,255,255,.05)}
+#jmChk{display:none;margin-top:9px;border-radius:13px;padding:11px 12px;background:#080D1E;border:1px solid rgba(255,255,255,.1)}
+#jmChk.on{display:block}
+#jmChk .ck{font-size:12px;line-height:1.9;color:#C6D2EC}
+#jmChk .ck.ok{color:#57D57E}
+#jmChk .ck.bad{color:#FF8A8A}
+#jmChk .ck.warn{color:#FFC63D}
+.jmseekwrap{position:relative;flex:1}
+.jmmark{position:absolute;top:-6px;height:5px;border-radius:3px;background:rgba(255,122,24,.85);pointer-events:none}
+.jmsafe{display:none;position:absolute;inset:0;pointer-events:none;z-index:5}
+.jmsafe.on{display:block}
+.jmsafe i{position:absolute;border:1px dashed rgba(87,213,126,.75)}
+.jmsafe u{position:absolute;font-style:normal;font-size:9px;color:#57D57E;background:rgba(0,0,0,.55);padding:1px 4px;border-radius:4px}
+.jmrename{display:none;margin-top:10px;gap:8px;align-items:center}
+.jmrename.on{display:flex}
+.jmrename input{flex:1;min-width:0;border-radius:11px;background:#080D1E;color:#DDE6FA;border:1px solid rgba(255,255,255,.14);padding:10px 12px;font-size:12px;font-family:inherit}
+.btn,.tab{min-height:42px}
+.changelog{margin-top:14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);padding:0 12px}
+.changelog summary{cursor:pointer;padding:12px 0;color:#fff;font-size:12.5px;font-weight:700;list-style:none}
+.changelog summary::-webkit-details-marker{display:none}
+.changelog .cl{padding:0 0 12px;font-size:11.5px;line-height:1.95;color:#93A4C8}
+.changelog .cl b{color:#FFB067}
 </style>
 </head>
 <body>
@@ -634,7 +668,7 @@ footer .specLink{display:inline-block;margin-top:8px;color:var(--orange2);text-d
       <b>جوكر <span>موشن</span></b>
       <small>كود يطلع فيديو — من غير أي برنامج</small>
     </div>
-    <div class="badge">v3.4 · ستايلات · بيت رندر على تليفونك</div>
+    <div class="badge">v3.6 · بيت رندر على تليفونك</div>
   </header>
 
   <div class="resume" id="resume">
@@ -735,6 +769,18 @@ footer .specLink{display:inline-block;margin-top:8px;color:var(--orange2);text-d
       </button>
     </div>
     <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+    <div class="jmtools">
+      <button class="btn" id="jmClean" type="button">نضّف</button>
+      <button class="btn" id="jmCheck" type="button">افحص</button>
+      <button class="btn" id="jmDl" type="button">نزّل .js</button>
+      <button class="btn ghost" id="jmUndo" type="button" title="رجوع">↶</button>
+      <button class="btn ghost" id="jmRedo" type="button" title="تقدّم">↷</button>
+      <button class="btn ghost" id="jmHistBtn" type="button">السجل</button>
+    </div>
+    <div class="jmcount" id="jmCount"></div>
+    <div id="jmHist"></div>
+    <div id="jmChk"></div>
+
     <div class="tools">
       <button class="btn" id="sample3dBtn">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l9 5v10l-9 5-9-5V7z" opacity=".9"/></svg>
@@ -911,6 +957,8 @@ footer .specLink{display:inline-block;margin-top:8px;color:var(--orange2);text-d
       <button class="playbtn" id="pvMute" title="صوت المعاينة"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg></button>
       <input type="range" id="seek" min="0" max="1000" value="0">
       <span class="time" id="timeLabel">0:00 / 0:12</span>
+      <button class="playbtn" id="jmPoster" type="button" title="صوّر الفريم"><svg viewBox="0 0 24 24"><path d="M4 7h3l2-2h6l2 2h3v13H4V7zm8 3a4 4 0 100 8 4 4 0 000-8z"/></svg></button>
+      <button class="playbtn" id="jmSafe" type="button" title="شبكة الأمان"><svg viewBox="0 0 24 24"><path d="M4 4h7v2H6v5H4V4zm9 0h7v7h-2V6h-5V4zM4 13h2v5h5v2H4v-7zm14 0h2v7h-7v-2h5v-5z"/></svg></button>
     </div>
   </section>
 
@@ -948,6 +996,7 @@ footer .specLink{display:inline-block;margin-top:8px;color:var(--orange2);text-d
         </button>
         <button class="btn" id="againBtn">رندر تاني</button>
       </div>
+      <div class="jmrename on"><input id="jmName" placeholder="اسم الفيديو…"><button class="btn" id="jmRenameBtn" type="button">نزّل بالاسم ده</button></div>
     </div>
   </section>
 
@@ -956,8 +1005,17 @@ footer .specLink{display:inline-block;margin-top:8px;color:var(--orange2);text-d
       <span class="dot"></span><h2>فيديوهاتك</h2>
       <span class="sub">محفوظة على تليفونك</span>
     </div>
+    <div class="jmtools" style="margin-bottom:8px"><input id="jmLibSearch" placeholder="دوّر على فيلم بالاسم…" style="flex:1;min-width:0;border-radius:11px;background:#080D1E;color:#DDE6FA;border:1px solid rgba(255,255,255,.14);padding:10px 12px;font-size:12px;font-family:inherit"><button class="btn ghost" id="jmSpace" type="button">المساحة</button></div>
     <div class="lib" id="lib"><div class="empty">بيتحمّل…</div></div>
   </section>
+
+  <details class="changelog">
+    <summary>إيه الجديد في الأداة</summary>
+    <div class="cl">
+      <b>v3.5</b> — أدوات المحرر: نضّف الكود من كلام الموديل، افحصه قبل الرندر، نزّله ملف .js، رجوع وتقدّم، وسجل آخر ١٠ نسخ. عدّاد سطور وتحذير لو الكود تقل. شبكة أمان فوق المعاينة، علامات المشاهد على شريط الوقت، ونسبة الرندر بتبان في عنوان التاب. ولما يطلع غلط، زرار واحد ينسخ رسالة جاهزة للموديل. وتقدر تنزّل الفيديو باسم من عندك.
+      <br><b>v3.4</b> — تبويب الستايلات: ستايل «لو الشمس انطفت» وستايل «الألغاز» كستايلات كاملة (بالِت، خطوط، كابشن بالشريحة، شيبس، كاميرا، مشاهد)، وبرومبت الفيلم من فكرة بنسخة واحدة، وفصل الكود عن السيناريو لما تلزق رد الموديل.
+    </div>
+  </details>
 
   <footer>
     فكرة و تنفيذ : <b>احمد نبيل (Jokerich)</b><br>
@@ -8338,7 +8396,7 @@ function frame(c, t, W, H) {
     if (bd) bd.onclick = () => {
       const st = byId(chosenId);
       if (window.__jm && window.__jm.applyCode) {
-        window.__jm.applyCode(st.demo);
+        window.__jm.applyCode(st.pack + '\n' + st.demo);
         goTab('preview');
         jmToast('شغّلنا ستايل ' + st.name + ' — ٨ ثواني، شوفه في المعاينة');
       }
@@ -8382,6 +8440,373 @@ function frame(c, t, W, H) {
   window.__jmStyleState = function () { return { chosenId: chosenId, dur: styleDur, aspect: styleAspect }; };
 })();
 
+</script>
+
+<script>
+/* ================= جوكر موشن — أدوات المحرر: نضافة، فحص، نسخ، سجل، علامات المشاهد ================= */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  };
+  function toast(msg, bad) {
+    const t = $('#toast'); if (!t) return;
+    t.textContent = msg; t.classList.toggle('bad', !!bad); t.classList.add('on');
+    clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('on'), 3400);
+  }
+  function copy(txt, msg) {
+    const done = () => toast(msg || 'اتنسخ');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, done);
+    else {
+      const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) { }
+      document.body.removeChild(ta); done();
+    }
+  }
+  const code = () => ($('#code') || {}).value || '';
+  const state = () => (window.__jm && window.__jm.state) || {};
+
+  /* ---------- نضافة الكود: شيل الماركداون والشرح ---------- */
+  function cleanText(txt) {
+    txt = String(txt || '');
+    const fences = txt.match(/```[a-zA-Z]*\r?\n[\s\S]*?```/g);
+    if (fences && fences.length) {
+      let best = '';
+      fences.forEach(f => { if (/function\s+frame\s*\(/.test(f) && f.length > best.length) best = f; });
+      if (!best) best = fences[0];
+      txt = best.replace(/^```[a-zA-Z]*\r?\n/, '').replace(/```\s*$/, '');
+    } else {
+      const i = txt.search(/function\s+frame\s*\(/);
+      if (i > 0) {
+        let start = txt.lastIndexOf('const DURATION', i);
+        if (start < 0) start = txt.lastIndexOf('const SFX', i);
+        if (start < 0) start = txt.lastIndexOf('const CAPS', i);
+        if (start < 0) start = i;
+        txt = txt.slice(start);
+      }
+      txt = txt.replace(/^```[a-zA-Z]*\s*$/gm, '').replace(/^```\s*$/gm, '');
+    }
+    return txt.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
+  /* ---------- فحص الكود قبل الرندر ---------- */
+  function checkCode(txt) {
+    const out = [];
+    const has = (re) => re.test(txt);
+    if (!txt.trim()) return [{ k: 'bad', t: 'المحرر فاضي' }];
+    if (!has(/function\s+frame\s*\(/)) out.push({ k: 'bad', t: 'مفيش function frame(ctx, t, W, H) — من غيرها مفيش رسم' });
+    if (!has(/DURATION|duration\s*=/)) out.push({ k: 'warn', t: 'مفيش DURATION — هيتحسب ١٠ ثواني بالافتراض' });
+    if (has(/\basync\b|\bawait\b/)) out.push({ k: 'bad', t: 'فيه async/await — الكود لازم يكون متزامن' });
+    if (has(/\bPromise\b|setTimeout|requestAnimationFrame/)) out.push({ k: 'bad', t: 'فيه Promise أو مؤقتات — مش هتشتغل جوه الرندر' });
+    if (has(/\bdocument\b|\bwindow\b/)) out.push({ k: 'bad', t: 'فيه document/window — ممنوع جوه الكود' });
+    if (has(/\bfetch\s*\(|XMLHttpRequest|import\s*\(/)) out.push({ k: 'bad', t: 'فيه نت أو import — مفيش ملفات خارجية' });
+    if (has(/```/)) out.push({ k: 'warn', t: 'فيه علامات ``` جوه الكود — دوس «نضّف»' });
+    if (txt.length > 120000) out.push({ k: 'warn', t: 'الكود كبير (' + Math.round(txt.length / 1024) + ' كيلو) — الرندر هيكون بطيء' });
+    const lines = txt.split('\n').length;
+    if (lines > 2200) out.push({ k: 'warn', t: 'عدد السطور ' + lines + ' — خليه أخف لو تقدر' });
+    if (!out.length) out.push({ k: 'ok', t: 'تمام — مفيش حاجة مكسورة في الكود' });
+    return out;
+  }
+
+  /* ---------- سجل الكود ---------- */
+  let hist = LS.get('jm.hist', []);
+  let hIdx = -1;
+  let saveTm = null, lastSaved = '';
+  function pushHist(txt) {
+    if (!txt.trim() || txt === lastSaved) return;
+    lastSaved = txt;
+    if (hIdx >= 0 && hist[hIdx] && hist[hIdx].c === txt) return;
+    hist = hist.filter(h => h.c !== txt);
+    hist.unshift({ c: txt, at: Date.now() });
+    hist = hist.slice(0, 10);
+    hIdx = 0;
+    LS.set('jm.hist', hist);
+    renderHist();
+  }
+  function renderHist() {
+    const box = $('#jmHist');
+    if (!box) return;
+    if (!hist.length) { box.innerHTML = '<div class="hrow"><b>مفيش نسخ محفوظة لسه</b></div>'; return; }
+    box.innerHTML = hist.map((h, i) => {
+      const lines = h.c.split('\n').length;
+      const d = new Date(h.at);
+      const tm = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+      return '<div class="hrow" data-i="' + i + '"><b>نسخة ' + (i + 1) + '</b><span>' + lines + ' سطر · ' + tm + '</span></div>';
+    }).join('');
+    box.querySelectorAll('.hrow').forEach(r => {
+      r.onclick = () => {
+        const h = hist[+r.dataset.i]; if (!h) return;
+        setCode(h.c); toast('رجّعت النسخة ' + (+r.dataset.i + 1));
+      };
+    });
+  }
+  function setCode(txt) {
+    const ta = $('#code'); if (!ta) return;
+    ta.value = txt;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    if (window.__jm && window.__jm.applyCode) window.__jm.applyCode(txt);
+    LS.set('jm.code', txt);
+  }
+
+  /* ---------- عدّاد السطور ---------- */
+  function updateCount() {
+    const el = $('#jmCount');
+    if (!el) return;
+    const t = code(), lines = t ? t.split('\n').length : 0;
+    const heavy = t.length > 120000 || lines > 2200;
+    el.classList.toggle('warn', heavy);
+    const sizeTxt = t.length >= 1024 ? (Math.round(t.length / 1024) + ' كيلو حرف') : (t.length + ' حرف');
+    el.innerHTML = '<span><b>' + lines + '</b> سطر</span><span>' + sizeTxt + '</span>' +
+      (heavy ? '<span>تقيل شوية على الرندر</span>' : '');
+  }
+
+  /* ---------- علامات المشاهد على شريط الوقت ---------- */
+  let lastScenes = null;
+  function drawMarkers() {
+    const wrap = $('#jmSeekWrap');
+    const st = state();
+    const scenes = st.codeScenes || null;
+    if (!wrap) return;
+    const key = scenes ? scenes.map(s => s.a + ':' + s.b).join('|') : '';
+    if (key === lastScenes) return;
+    lastScenes = key;
+    wrap.querySelectorAll('.jmmark').forEach(e => e.remove());
+    if (!scenes || !scenes.length) return;
+    const dur = Math.max(0.1, Number(st.duration) || 1);
+    scenes.forEach(s => {
+      const a = Math.max(0, Math.min(1, s.a / dur)), b = Math.max(0, Math.min(1, s.b / dur));
+      const d = document.createElement('div');
+      d.className = 'jmmark';
+      d.style.left = (a * 100) + '%';
+      d.style.width = Math.max(0.6, (b - a) * 100) + '%';
+      wrap.appendChild(d);
+    });
+  }
+
+  /* ---------- شبكة الأمان فوق المعاينة ---------- */
+  function buildSafe() {
+    const fr = document.querySelector('.pvframe');
+    if (!fr || fr.querySelector('.jmsafe')) return;
+    const d = document.createElement('div');
+    d.className = 'jmsafe';
+    d.innerHTML = '<i style="left:6%;right:6%;top:9%;bottom:14%"></i>' +
+      '<u style="left:8%;top:11%">آمن — تيك توك / ريلز</u>' +
+      '<i style="left:0;right:0;top:0;height:9%"></i>' +
+      '<u style="right:8%;bottom:6%">الكابشن والأزرار</u>';
+    fr.appendChild(d);
+  }
+
+  /* ---------- عنوان التاب أثناء الرندر ---------- */
+  const baseTitle = document.title;
+  setInterval(() => {
+    const st = state();
+    const pct = ($('#pct') || {}).textContent || '';
+    if (st.rendering) document.title = '⏺ ' + pct + ' — جوكر موشن';
+    else if (document.title !== baseTitle) document.title = baseTitle;
+  }, 900);
+
+  /* ---------- زر «انسخ رسالة للموديل» عند أي غلط ---------- */
+  function watchErr() {
+    const eb = $('#errBox');
+    if (!eb || eb.dataset.jmWatched) return;
+    eb.dataset.jmWatched = '1';
+    const mo = new MutationObserver(() => {
+      if (!eb.textContent.trim()) return;
+      if (eb.querySelector('.jmCopyErr')) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn ghost jmCopyErr'; b.textContent = 'انسخ رسالة للموديل';
+      b.style.marginTop = '8px';
+      b.onclick = () => copy('الكود بتاعي طلع منه الغلط ده في أداة جوكر موشن:\n\n' + eb.textContent.trim() +
+        '\n\nصلّحه ورجّعلي الكود كامل تاني، من غير شرح.', 'رسالة الغلط اتنسخت');
+      eb.appendChild(b);
+    });
+    mo.observe(eb, { childList: true, subtree: true, characterData: true });
+  }
+
+  /* ---------- نزّل الفيديو باسم من عندك ---------- */
+  async function renameDownload() {
+    const st = state();
+    const inp = $('#jmName');
+    const box = $('#result');
+    const oldName = box && box.dataset.file;
+    if (!oldName) { toast('مفيش فيديو جاهز لسه', true); return; }
+    let name = (inp && inp.value || '').trim();
+    if (!name) { toast('اكتب اسم الأول', true); return; }
+    name = name.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 60);
+    if (!/\.mp4$/i.test(name)) name += '.mp4';
+    try {
+      const root = await navigator.storage.getDirectory();
+      const lib = await root.getDirectoryHandle('library', { create: true });
+      const src = await (await lib.getFileHandle(oldName)).getFile();
+      const buf = await src.arrayBuffer();
+      const fh = await lib.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(new Uint8Array(buf));
+      await w.close();
+      box.dataset.file = name;
+      const dl = $('#dlBtn'); if (dl) dl.click();
+      toast('بينزل باسم: ' + name);
+    } catch (e) { toast('مش قادر أعيد التسمية: ' + e.message, true); }
+  }
+
+  /* ---------- التركيب ---------- */
+  function wire() {
+    const ta = $('#code');
+    if (!ta) return;
+    buildSafe();
+    watchErr();
+    renderHist();
+    updateCount();
+
+    // الأزرار
+    const btnClean = $('#jmClean'), btnChk = $('#jmCheck'), btnDl = $('#jmDl'),
+      btnHist = $('#jmHistBtn'), btnUndo = $('#jmUndo'), btnRedo = $('#jmRedo'), btnSafe = $('#jmSafe');
+    if (btnClean) btnClean.onclick = () => {
+      const c = cleanText(code());
+      if (!c) { toast('مفيش كود في المحرر', true); return; }
+      setCode(c); toast('اتنضف — بقى ' + c.split('\n').length + ' سطر');
+    };
+    if (btnChk) btnChk.onclick = () => {
+      const box = $('#jmChk');
+      const rows = checkCode(code());
+      box.classList.add('on');
+      box.innerHTML = rows.map(r => '<div class="ck ' + r.k + '">' + (r.k === 'ok' ? '✓ ' : r.k === 'bad' ? '✕ ' : '! ') + r.t + '</div>').join('') +
+        '<div style="margin-top:8px"><button class="btn ghost" id="jmChkCopy" type="button">انسخ الفحص للموديل</button></div>';
+      const cp = $('#jmChkCopy');
+      if (cp) cp.onclick = () => copy('فحص كود جوكر موشن:\n' + rows.map(r => '- ' + r.t).join('\n'), 'الفحص اتنسخ');
+      toast(rows.some(r => r.k === 'bad') ? 'فيه حاجات مكسورة' : 'الكود تمام', rows.some(r => r.k === 'bad'));
+    };
+    if (btnDl) btnDl.onclick = () => {
+      const c = code(); if (!c.trim()) { toast('مفيش كود', true); return; }
+      const blob = new Blob([c], { type: 'text/javascript;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'joker-motion-' + new Date().toISOString().slice(0, 10) + '.js';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      toast('الكود بينزل كملف .js');
+    };
+    if (btnHist) btnHist.onclick = () => {
+      const box = $('#jmHist'); if (!box) return;
+      box.classList.toggle('on'); renderHist();
+    };
+    if (btnUndo) btnUndo.onclick = () => {
+      if (hIdx + 1 >= hist.length) { toast('مفيش نسخة أقدم', true); return; }
+      hIdx++; setCode(hist[hIdx].c); toast('رجعت لنسخة ' + (hIdx + 1));
+    };
+    if (btnRedo) btnRedo.onclick = () => {
+      if (hIdx <= 0) { toast('مفيش نسخة أحدث', true); return; }
+      hIdx--; setCode(hist[hIdx].c); toast('قدّمت لنسخة ' + (hIdx + 1));
+    };
+    if (btnSafe) btnSafe.onclick = () => {
+      const d = document.querySelector('.jmsafe');
+      if (d) { d.classList.toggle('on'); toast(d.classList.contains('on') ? 'شبكة الأمان ظاهرة' : 'اتشالت'); }
+    };
+
+    // حفظ تلقائي + سجل
+    ta.addEventListener('input', () => {
+      updateCount();
+      clearTimeout(saveTm);
+      saveTm = setTimeout(() => {
+        LS.set('jm.code', ta.value);
+        pushHist(ta.value);
+      }, 1200);
+    });
+
+    // السحب والإفلات لملف .js
+    ta.addEventListener('dragover', e => { e.preventDefault(); });
+    ta.addEventListener('drop', async e => {
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f) return;
+      e.preventDefault();
+      const txt = await f.text();
+      setCode(cleanText(txt)); toast('اتفتح: ' + f.name);
+    });
+
+    // علامات المشاهد
+    const seek = $('#seek');
+    if (seek && seek.parentElement) {
+      const wrap = document.createElement('div');
+      wrap.className = 'jmseekwrap';
+      seek.parentElement.insertBefore(wrap, seek);
+      wrap.appendChild(seek);
+      seek.id = 'seek';
+      setInterval(drawMarkers, 1400);
+    }
+
+    // تسمية النزول
+    const rn = $('#jmRenameBtn');
+    if (rn) rn.onclick = renameDownload;
+    const ra = $('#againBtn');
+    if (ra) ra.addEventListener('click', () => {
+      const st = state();
+      const nm = $('#jmName');
+      if (nm && !nm.value) {
+        const style = (localStorage.getItem('jm.lastStyle') || '').replace(/"/g, '');
+        nm.value = 'joker-motion-' + (style || 'film') + '-' + new Date().toISOString().slice(0, 10);
+      }
+    });
+
+    // أول تشغيل: لو فيه كود محفوظ والمحرر فاضي
+    const saved = LS.get('jm.code', '');
+    if (!code().trim() && saved && saved.trim()) setCode(saved);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+})();
+
+</script>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(s){ return document.querySelector(s); };
+  function toast(m,b){ var t=$('#toast'); if(!t) return; t.textContent=m; t.classList.toggle('bad',!!b); t.classList.add('on'); clearTimeout(toast.tm); toast.tm=setTimeout(function(){t.classList.remove('on');},3200); }
+  function presetWH(){ var a=(window.__jm&&window.__jm.state&&window.__jm.state.aspect)||'9:16';
+    return a==='16:9'?[1920,1080]:a==='1:1'?[1080,1080]:a==='4:5'?[1080,1350]:[1080,1920]; }
+  function wire(){
+    var p=$('#jmPoster');
+    if(p) p.onclick=function(){
+      var st=(window.__jm&&window.__jm.state)||{};
+      if(!st.comp||!st.comp.frame){ toast('مفيش كود شغال — الزق كود الأول', true); return; }
+      var wh=presetWH(), w=wh[0], h=wh[1];
+      var seek=$('#seek'); var dur=Math.max(0.4, Number(st.duration)||10);
+      var t=seek? (Number(seek.value)/1000)*dur : 0;
+      var cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+      var cx=cv.getContext('2d');
+      try{ st.comp.frame(cx, Math.min(t, dur-0.05), w, h); }
+      catch(e){ toast('الفريم طلع غلط: '+e.message, true); return; }
+      cv.toBlob(function(b){
+        var a=document.createElement('a'); a.href=URL.createObjectURL(b);
+        a.download='joker-poster-'+Math.round(t*10)/10+'s.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 20000);
+        toast('الغلاف بينزل — فريم '+ (Math.round(t*10)/10) +' ث');
+      }, 'image/png');
+    };
+    var s=$('#jmLibSearch');
+    if(s) s.oninput=function(){
+      var q=s.value.trim();
+      Array.prototype.forEach.call(document.querySelectorAll('.librow'), function(r){
+        var name=(r.textContent||'');
+        r.style.display = (!q || name.indexOf(q)>=0) ? '' : 'none';
+      });
+    };
+    var sp=$('#jmSpace');
+    if(sp) sp.onclick=function(){
+      if(!navigator.storage||!navigator.storage.estimate){ toast('المتصفح مش بيقول المساحة', true); return; }
+      navigator.storage.estimate().then(function(e){
+        var used=(e.usage||0)/1048576, all=(e.quota||0)/1048576;
+        toast('مستخدم '+used.toFixed(1)+' ميجا من '+all.toFixed(0)+' ميجا');
+      }, function(){ toast('مش قادر أقرا المساحة', true); });
+    };
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', wire); else wire();
+})();
 </script>
 </body>
 </html>
