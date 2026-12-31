@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.11";
+window.JM_BUILD = "2026.12.31.12";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -676,7 +676,7 @@ body.jmfullbody{overflow:hidden}
       <b>جوكر <span>موشن</span></b>
       <small>كود يطلع فيديو — من غير أي برنامج</small>
     </div>
-    <div class="badge">v3.11 · بيت رندر على تليفونك</div>
+    <div class="badge">v3.12 · بيت رندر على تليفونك</div>
   </header>
 
   <div class="resume" id="resume">
@@ -958,6 +958,7 @@ body.jmfullbody{overflow:hidden}
       <input type="range" id="musicVol" min="0" max="100" value="55">
     </div>
     <div class="pmeta" style="align-items:center;margin-top:10px">
+      <canvas id="jmWave" style="display:block;width:100%;height:72px;border-radius:12px;background:#080D1E;border:1px solid rgba(255,255,255,.1);margin:10px 0"></canvas>
       <span id="audioInfo">مفيش صوت — الفيديو هيطلع صامت</span>
       <button class="btn ghost" id="clearAudio">امسح الصوت</button>
     </div>
@@ -9348,6 +9349,122 @@ function frame(c, t, W, H) {
     const a = $('#jmAudition');
     if (a) a.onclick = audition;
     watchFilms();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+})();
+
+</script>
+
+<script>
+/* ================= جوكر موشن — دفعة ٨: موجات الصوت + مكان الفويس والمؤثرات على الشريط ================= */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const st = () => (window.__jm && window.__jm.state) || {};
+  const cache = new WeakMap();
+
+  function peaks(buf, cols) {
+    let p = cache.get(buf);
+    if (p && p.cols === cols) return p.data;
+    const ch = buf.getChannelData(0);
+    const n = ch.length, per = Math.max(1, Math.floor(n / cols));
+    const out = new Float32Array(cols * 2);
+    for (let i = 0; i < cols; i++) {
+      let mn = 1, mx = -1;
+      const s0 = i * per, s1 = Math.min(n, s0 + per);
+      for (let j = s0; j < s1; j += 3) {
+        const v = ch[j];
+        if (v < mn) mn = v;
+        if (v > mx) mx = v;
+      }
+      if (mn > mx) { mn = 0; mx = 0; }
+      out[i * 2] = mn; out[i * 2 + 1] = mx;
+    }
+    cache.set(buf, { cols: cols, data: out });
+    return out;
+  }
+
+  function draw() {
+    const cv = $('#jmWave');
+    if (!cv) return;
+    const s = st();
+    const c = cv.getContext('2d');
+    const W = cv.width, H = cv.height;
+    c.clearRect(0, 0, W, H);
+    const dur = Math.max(0.4, Number(s.duration) || 10);
+    const voice = s.audio && s.audio.voice, music = s.audio && s.audio.music;
+    const rows = [];
+    if (voice) rows.push({ buf: voice, col: '#FFB067', label: 'فويس' });
+    if (music) rows.push({ buf: music, col: '#6B52F2', label: 'موسيقى' });
+    if (!rows.length) {
+      c.fillStyle = 'rgba(255,255,255,.06)';
+      c.fillRect(0, 0, W, H);
+      c.fillStyle = '#7E8FB4';
+      c.font = '11px system-ui,sans-serif'; c.textAlign = 'center'; c.direction = 'rtl';
+      c.fillText('حمّل فويس أو موسيقى وتشوف موجتها هنا', W / 2, H / 2 + 4);
+      return;
+    }
+    const rh = H / rows.length;
+    rows.forEach((r, ri) => {
+      const y0 = ri * rh, mid = y0 + rh / 2, amp = rh * 0.42;
+      c.fillStyle = 'rgba(255,255,255,.04)';
+      c.fillRect(0, y0, W, rh);
+      const cols = Math.max(40, Math.floor(W));
+      const pk = peaks(r.buf, cols);
+      const span = r.buf.duration || dur;
+      c.fillStyle = r.col;
+      for (let i = 0; i < cols; i++) {
+        const t0 = (i / cols) * dur;
+        if (t0 > span) break;
+        const mn = pk[i * 2], mx = pk[i * 2 + 1];
+        const y1 = mid - mx * amp, y2 = mid - mn * amp;
+        c.fillRect(i, y1, 1, Math.max(1, y2 - y1));
+      }
+      c.fillStyle = 'rgba(255,255,255,.55)';
+      c.font = '9px system-ui,sans-serif'; c.textAlign = 'right'; c.direction = 'rtl';
+      c.fillText(r.label, W - 4, y0 + 11);
+    });
+    // مؤثرات الفيلم
+    const cues = (s.comp && s.comp.sfx) || [];
+    c.fillStyle = 'rgba(255,198,61,.9)';
+    cues.forEach(q => {
+      const x = Math.max(0, Math.min(W - 1, (q.t / dur) * W));
+      c.fillRect(x, 0, 1, H);
+    });
+    // مؤشر الوقت
+    const seek = $('#seek');
+    const t = seek ? (Number(seek.value) / 1000) * dur : 0;
+    const px = Math.max(0, Math.min(W - 1, (t / dur) * W));
+    c.fillStyle = '#FFFFFF';
+    c.fillRect(px, 0, 2, H);
+  }
+
+  let raf = 0, lastT = -1;
+  function tick() {
+    raf = requestAnimationFrame(tick);
+    const cv = $('#jmWave');
+    if (!cv) return;
+    const seek = $('#seek');
+    const t = seek ? Number(seek.value) : 0;
+    if (t === lastT) return;
+    lastT = t;
+    draw();
+  }
+
+  function wire() {
+    const cv = $('#jmWave');
+    if (!cv) return;
+    const fit = () => {
+      const w = Math.min(1200, Math.round(cv.clientWidth * (window.devicePixelRatio || 1)));
+      if (w && cv.width !== w) { cv.width = w; cv.height = Math.round(72 * (window.devicePixelRatio || 1)); }
+      draw();
+    };
+    window.addEventListener('resize', fit);
+    setTimeout(fit, 400);
+    const vf = $('#voiceFile'), mf = $('#musicFile'), ca = $('#clearAudio');
+    [vf, mf, ca].forEach(el => { if (el) el.addEventListener('change', () => setTimeout(fit, 900)); if (el && el.tagName === 'BUTTON') el.addEventListener('click', () => setTimeout(fit, 600)); });
+    if (!raf) raf = requestAnimationFrame(tick);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
