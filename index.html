@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.2";
+window.JM_BUILD = "2026.12.31.3";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -573,6 +573,51 @@ footer .specLink{display:inline-block;margin-top:8px;color:var(--orange2);text-d
 .st-readonly{font-size:12px;line-height:1.7;color:#ffb066}
 .st-readonly .muted{color:rgba(255,255,255,.55);font-size:11px}
 
+/* ================= تبويب الستايلات ================= */
+.styhint{margin:0 0 12px;font-size:12.5px;line-height:1.85;color:#93A4C8}
+.stygrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stycard{position:relative;border:0;padding:0;background:#0B1024;border-radius:18px;overflow:hidden;
+  box-shadow:0 8px 22px rgba(0,0,0,.4);cursor:pointer;outline:1px solid rgba(255,255,255,.09);
+  transition:transform .18s ease,box-shadow .18s ease,outline-color .18s ease;text-align:right;font-family:inherit}
+.stycard:active{transform:scale(.98)}
+.stycard.on{outline:2px solid #FF7A18;box-shadow:0 10px 30px rgba(255,122,24,.35)}
+.stycanvas{display:block;width:100%;height:auto;aspect-ratio:3/4;background:#12082A}
+.stymeta{display:block;padding:9px 11px 11px}
+.stymeta b{display:block;color:#fff;font-size:13.5px;font-weight:800;line-height:1.3}
+.stymeta span{display:block;color:#FFB067;font-size:10.5px;margin-top:2px}
+.stymeta em{display:block;color:#7E8FB4;font-size:10.5px;font-style:normal;margin-top:4px;line-height:1.5}
+.stytick{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:50%;background:#FF7A18;color:#0B1024;
+  font-size:14px;font-weight:900;font-style:normal;display:none;align-items:center;justify-content:center;line-height:24px;text-align:center}
+.stycard.on .stytick{display:block}
+.stypick{margin-top:10px;padding:9px 12px;border-radius:12px;background:rgba(255,122,24,.1);
+  border:1px solid rgba(255,122,24,.3);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.stypick b{color:#fff;font-size:13px}
+.stypick span{color:#FFB067;font-size:11px}
+.styrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.stybtns{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.styout{display:none;margin-top:12px;border-radius:14px;background:#080D1E;border:1px solid rgba(255,255,255,.1);overflow:hidden}
+.styout.on{display:block}
+.styouthead{display:flex;align-items:center;gap:8px;padding:9px 11px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.07)}
+.styouthead b{color:#fff;font-size:12px;flex:1}
+.styouthead span{color:#7E8FB4;font-size:10.5px}
+.styout pre{margin:0;padding:11px;max-height:260px;overflow:auto;color:#B9C6E4;font-size:10.5px;line-height:1.6;
+  white-space:pre-wrap;word-break:break-word;direction:ltr;text-align:left;font-family:ui-monospace,Menlo,monospace}
+.styhd{display:flex;align-items:baseline;gap:8px;margin:16px 0 8px}
+.styhd b{color:#fff;font-size:13px}
+.styhd span{color:#7E8FB4;font-size:10.5px}
+#styPaste{width:100%;min-height:110px;border-radius:14px;background:#080D1E;color:#DDE6FA;border:1px solid rgba(255,255,255,.12);
+  padding:12px;font-size:12px;line-height:1.7;resize:vertical;box-sizing:border-box;font-family:inherit}
+.styscen{display:none;margin-top:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);overflow:hidden}
+.styscen.on{display:block}
+.styscentext{padding:11px;color:#C6D2EC;font-size:12px;line-height:1.95;white-space:pre-wrap}
+.styfilms{display:grid;gap:8px}
+.styfilm{display:flex;align-items:center;gap:9px;text-align:right;padding:10px 12px;border-radius:13px;cursor:pointer;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-family:inherit}
+.styfilm i{width:9px;height:34px;border-radius:5px;flex:0 0 auto}
+.styfilm b{color:#fff;font-size:12.5px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.styfilm span{color:#7E8FB4;font-size:10.5px;white-space:nowrap}
+.styempty{color:#7E8FB4;font-size:11.5px;padding:12px;border-radius:12px;background:rgba(255,255,255,.03);text-align:center}
+@media(max-width:360px){.stygrid{grid-template-columns:1fr}.styrow{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -589,7 +634,7 @@ footer .specLink{display:inline-block;margin-top:8px;color:var(--orange2);text-d
       <b>جوكر <span>موشن</span></b>
       <small>كود يطلع فيديو — من غير أي برنامج</small>
     </div>
-    <div class="badge">v1 · بيت رندر على تليفونك</div>
+    <div class="badge">v3.4 · ستايلات · بيت رندر على تليفونك</div>
   </header>
 
   <div class="resume" id="resume">
@@ -601,7 +646,8 @@ footer .specLink{display:inline-block;margin-top:8px;color:var(--orange2);text-d
   </div>
 
   <nav class="tabs" id="tabs">
-    <button class="tab on" data-tab="code">الكود</button>
+    <button class="tab on" data-tab="styles">ستايلات</button>
+    <button class="tab" data-tab="code">الكود</button>
     <button class="tab" data-tab="preview">المعاينة</button>
     <button class="tab" data-tab="render">الرندر</button>
     <button class="tab" data-tab="library">المكتبة</button>
@@ -615,6 +661,53 @@ footer .specLink{display:inline-block;margin-top:8px;color:var(--orange2);text-d
       <span class="chip" id="chipSize">1080×1920</span>
       <span class="chip" id="chipFps">30 fps</span>
     </div>
+  </section>
+
+  <section class="card" data-g="styles">
+    <div class="head">
+      <span class="dot"></span><h2>ستايلات</h2>
+      <span class="sub">ستايل · فكرة · فيلم</span>
+    </div>
+    <p class="styhint">الستايل مش لون — ده فيلم اتفك: البالِت، الخطوط ومقاساتها، الكابشن بالكارت والشريحة الدهبي، الشيبس والبانرات، حركة الكاميرا، ومفردات المشاهد. تختار ستايل، تكتب فكرتك في سطر، تاخد برومبت جاهز… ولما الموديل يرد، الزق رده كامل هنا وهو يفصل الكود عن السيناريو لوحده.</p>
+    <div class="stygrid" id="styGrid"></div>
+    <div class="stypick" id="styNow"></div>
+    <div class="field" style="margin-top:12px">
+      <label>فكرتك في سطر</label>
+      <textarea id="styIdea" rows="2" placeholder="مثال: لو القمر قرب من الأرض… إيه اللي يحصل في أول ساعة؟"></textarea>
+    </div>
+    <div class="styrow">
+      <div class="field">
+        <label>الطول</label>
+        <div class="seg" id="styDur">
+          <button data-d="12" type="button">١٢ ث</button>
+          <button data-d="20" type="button">٢٠ ث</button>
+          <button data-d="30" type="button">٣٠ ث</button>
+          <button data-d="60" type="button">٦٠ ث</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>المقاس</label>
+        <div class="seg" id="styAspect">
+          <button data-a="9:16" type="button">٩:١٦</button>
+          <button data-a="16:9" type="button">١٦:٩</button>
+          <button data-a="1:1" type="button">١:١</button>
+        </div>
+      </div>
+    </div>
+    <div class="stybtns">
+      <button class="btn primary" id="styPrompt" type="button">برومبت الفيلم (نسخ)</button>
+      <button class="btn" id="styDemo" type="button">شغّل الستايل</button>
+    </div>
+    <div class="styout" id="styOut"></div>
+    <div class="styhd"><b>رد الموديل</b><span>السيناريو والكود مع بعض — الأداة تفصلهم</span></div>
+    <textarea id="styPaste" spellcheck="false" placeholder="الزق الرد كامل هنا… حتى لو فيه ```js وكلام حواليه"></textarea>
+    <div class="stybtns">
+      <button class="btn primary" id="styUse" type="button">افصل الكود والسيناريو</button>
+      <button class="btn ghost" id="styClean" type="button">نضّف النص</button>
+    </div>
+    <div class="styscen" id="styScen"></div>
+    <div class="styhd"><b>أفلام الستايلات</b><span>كل فيلم بيتحفظ بكوده وسيناريوه</span></div>
+    <div class="styfilms" id="styFilms"></div>
   </section>
 
   <section class="card" data-g="code">
@@ -7573,7 +7666,10 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     }
     tabBtns.forEach((b) => { b.onclick = () => showTab(b.dataset.tab); });
     let startTab = 'code';
-    try { startTab = localStorage.getItem('jm.tab') || 'code'; } catch (e) { }
+    try {
+      startTab = localStorage.getItem('jm.tab') || 'code';
+      if (!localStorage.getItem('jm.styles4')) { startTab = 'styles'; localStorage.setItem('jm.styles4', '1'); }
+    } catch (e) { }
     if (!tabBtns.some((b) => b.dataset.tab === startTab)) startTab = 'code';
     showTab(startTab);
     window.__showTab = showTab;
@@ -7614,6 +7710,676 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+})();
+
+</script>
+
+<script>
+/* ================= جوكر موشن — الستايلات (ستايل فيلم، مش لون) =================
+   كل ستايل اتفك من فيلم حقيقي: بالِت، خطوط ومقاسات، نظام كابشن بالكارت والشريحة،
+   شيبس وبانرات، خلفية وفضا، حركة كاميرا وإيزينج، انتقالات، ومفردات مشاهد.
+   الستايل بيطلع بلوك كود جاهز (prelude) + قواعد للموديل، والاتنين بيدخلوا البرومبت. */
+(function () {
+  'use strict';
+
+  /* ---------- الجزء المشترك اللي كل ستايل بيبنى عليه ---------- */
+  const CORE = `
+const TAU = Math.PI * 2;
+const sat = v => v < 0 ? 0 : v > 1 ? 1 : v;
+const span = (t, a, b) => sat((t - a) / (b - a));
+const lerp = (a, b, p) => a + (b - a) * p;
+const eOut = p => 1 - Math.pow(1 - p, 3);
+const eIn = p => p * p * p;
+const eIO = p => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const eBack = p => { if (p <= 0) return 0; if (p >= 1) return 1; const q = p - 1; return 1 + 2.7 * q * q * q + 1.7 * q * q; };
+const eSpring = p => p <= 0 ? 0 : p >= 1 ? 1 : 1 - Math.exp(-6.5 * p) * Math.cos(p * 11);
+function keys(t, k) {
+  if (t <= k[0][0]) return k[0][1];
+  for (let i = 1; i < k.length; i++) if (t <= k[i][0]) return lerp(k[i - 1][1], k[i][1], (k[i][2] || eIO)(span(t, k[i - 1][0], k[i][0])));
+  return k[k.length - 1][1];
+}
+const hash = n => { const v = Math.sin(n * 91.337 + 17.13) * 43758.5453; return v - Math.floor(v); };
+const ARD = '٠١٢٣٤٥٦٧٨٩';
+const ar = n => String(n).replace(/[0-9]/g, d => ARD[+d]);
+function rrP(c, x, y, w, h, r) {
+  r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+  c.beginPath();
+  c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath();
+}
+function rr(c, x, y, w, h, r, f, lw, st) {
+  if (w <= 0 || h <= 0) return;
+  c.save(); rrP(c, x, y, w, h, r);
+  if (f) { c.fillStyle = f; c.fill(); }
+  if (lw) { c.lineWidth = lw; c.strokeStyle = st || 'rgba(0,0,0,.2)'; c.stroke(); }
+  c.restore();
+}
+function disc(c, x, y, r, f) { if (r <= 0) return; c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = f; c.fill(); c.restore(); }
+function ell(c, x, y, rx, ry, f, rot) { if (rx <= 0 || ry <= 0) return; c.save(); c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, TAU); c.fillStyle = f; c.fill(); c.restore(); }
+function ring(c, x, y, r, w, col) { if (r <= 0 || w <= 0) return; c.save(); c.beginPath(); c.arc(x, y, r, 0, TAU); c.lineWidth = w; c.strokeStyle = col; c.stroke(); c.restore(); }
+function seg(c, ax, ay, bx, by, w, col) { c.save(); c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.lineWidth = w; c.lineCap = 'round'; c.strokeStyle = col; c.stroke(); c.restore(); }
+function poly(c, pts, f, lw) { c.save(); c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); if (f) { c.fillStyle = f; c.fill(); } if (lw) { c.lineWidth = lw; c.lineJoin = 'round'; c.strokeStyle = f; c.stroke(); } c.restore(); }
+function lin(c, x0, y0, x1, y1, cols) { const g = c.createLinearGradient(x0, y0, x1, y1); for (let i = 0; i < cols.length; i++) g.addColorStop(i / (cols.length - 1), cols[i]); return g; }
+function rad(c, x, y, r0, r1, cols, fx, fy) { const g = c.createRadialGradient(fx === undefined ? x : fx, fy === undefined ? y : fy, r0, x, y, r1); for (let i = 0; i < cols.length; i++) g.addColorStop(i / (cols.length - 1), cols[i]); return g; }
+function glow(c, x, y, r, col, a) { if (r <= 0) return; c.save(); c.globalAlpha *= (a === undefined ? 1 : a); c.fillStyle = rad(c, x, y, 0, r, ['rgba(255,255,255,0)', col]); disc(c, x, y, r, c.fillStyle); c.restore(); }
+function spark(c, x, y, r, col, rot) {
+  if (r <= 0) return;
+  c.save(); c.translate(x, y); c.rotate(rot || 0); c.fillStyle = col;
+  for (let i = 0; i < 4; i++) { c.rotate(Math.PI / 2); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(r * 0.18, -r * 0.3, 0, -r); c.quadraticCurveTo(-r * 0.18, -r * 0.3, 0, 0); c.fill(); }
+  c.restore();
+}
+function setF(c, size, fam, weight) { c.direction = 'rtl'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = (weight || 900) + ' ' + size + 'px ' + fam; }
+function txt(c, s, x, y, size, col, fam, weight, maxW) {
+  c.save(); setF(c, size, fam, weight);
+  let k = 1; if (maxW) { const w = c.measureText(s).width; if (w > maxW) k = maxW / w; }
+  c.translate(x, y); c.scale(k, k); c.fillStyle = col; c.fillText(s, 0, 0); c.restore();
+}
+
+function hex2rgb(h) { h = String(h).replace('#', ''); if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2]; return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+function blend(a, b, p) { const x = hex2rgb(a), y = hex2rgb(b); return 'rgb(' + x.map((v, i) => Math.round(lerp(v, y[i], sat(p)))).join(',') + ')'; }
+function mixCols(list, p) { p = sat(p) * (list.length - 1); const i = Math.floor(p), f = p - i; return blend(list[i], list[Math.min(list.length - 1, i + 1)], f); }
+function skyFill(c, W, H, cols, y0, y1) { c.save(); c.fillStyle = lin(c, 0, y0 === undefined ? 0 : y0, 0, y1 === undefined ? H : y1, cols); c.fillRect(-W, -H, W * 3, H * 3); c.restore(); }
+function drift(c, t, amt) { c.translate(Math.sin(t * 1.25) * amt + Math.sin(t * 2.7) * amt * 0.4, Math.cos(t * 1.05) * amt + Math.sin(t * 2.2) * amt * 0.4); }
+function stars(c, W, H, t, a, n) {
+  if (a <= 0) return;
+  c.save();
+  for (let i = 0; i < (n || 70); i++) {
+    const x = hash(i * 3.1) * W, y = hash(i * 7.7) * H * 0.9, tw = 0.45 + 0.55 * Math.sin(t * (1.2 + hash(i) * 2) + i);
+    c.globalAlpha = a * tw * 0.9; disc(c, x, y, 1.2 + hash(i * 5.3) * 2.6, '#FFFFFF');
+  }
+  c.restore();
+}
+/* ---- الكابشن: كارت غامق + شريحة دهبي بتتنقل كلمة كلمة على الصوت ---- */
+function capWrap(c, s, size, maxW, fam) {
+  c.save(); setF(c, size, fam, 900);
+  const rows = [[]]; let used = 0, i = 0;
+  s.split(' ').forEach(word => {
+    const w = c.measureText(word).width;
+    if (used + w > maxW && rows[rows.length - 1].length) { rows.push([]); used = 0; }
+    rows[rows.length - 1].push({ s: word, w: w, i: i++ });
+    used += w + size * 0.3;
+  });
+  c.restore();
+  return rows;
+}
+function capPlace(rows, x, y, size) {
+  const items = []; let widest = 0;
+  rows.forEach((row, r) => {
+    let total = -size * 0.3;
+    row.forEach(it => { total += it.w + size * 0.3; });
+    widest = Math.max(widest, total);
+    let right = x + total / 2;
+    row.forEach(it => { it.x = right - it.w / 2; it.y = y + (r - (rows.length - 1) / 2) * size * 1.5; items[it.i] = it; right -= it.w + size * 0.3; });
+  });
+  return { items: items, w: widest, h: rows.length * size * 1.5 };
+}
+const pr = (t, s, d) => sat((t - s) / d);
+function caption(c, q, t, x, y, size, maxW) {
+  const age = t - q.a, n = q.s.split(' ').length, st = Math.min(0.09, (q.b - q.a) * 0.3 / n);
+  const L = capPlace(capWrap(c, q.s, size, maxW, F2), x, y, size);
+  c.save(); setF(c, size, F2, 900);
+  const gone = pr(t, q.b - 0.18, 0.18), open = 0.6 + 0.4 * eBack(pr(age, 0, 0.3)), bh = L.h + size * 0.4;
+  c.globalAlpha = 1 - gone;
+  rr(c, x - (L.w / 2 + size * 0.6) * open, y - bh / 2, (L.w + size * 1.2) * open, bh, size * 0.55, 'rgba(24,18,52,0.9)');
+  const k = Math.max(0, Math.min(n - 1, Math.floor(age / st))), pill = (1 - pr(age, n * st + 0.4, 0.3)) * (1 - gone);
+  if (pill > 0) {
+    const cur = L.items[k], prev = L.items[Math.max(0, k - 1)], p = eOut(pr(age - k * st, 0, Math.min(st, 0.16)));
+    const pw = lerp(prev.w, cur.w, p) + size * 0.34;
+    c.globalAlpha = pill;
+    rr(c, lerp(prev.x, cur.x, p) - pw / 2, lerp(prev.y, cur.y, p) - size * 0.66, pw, size * 1.3, size * 0.34, GOLD);
+  }
+  L.items.forEach((it, i) => {
+    const p = pr(age, i * st, 0.3);
+    c.save();
+    c.translate(it.x, it.y + (1 - eBack(p)) * size * 0.7);
+    c.globalAlpha = (0.65 + 0.35 * sat(p * 2.5)) * (1 - gone);
+    c.fillStyle = (i === k && pill > 0.5) ? CARD_INK : CAP_CREAM;
+    c.fillText(it.s, 0, 0);
+    c.restore();
+  });
+  c.restore();
+}
+function captions(c, t, W, H, CAPS) {
+  const u = Math.min(W, H) / 1000, capY = H * 0.835, maxW = Math.min(W * 0.84, 1200 * u);
+  for (let i = 0; i < CAPS.length; i++) { const q = CAPS[i]; if (t >= q.a && t < q.b) caption(c, q, t, W / 2, capY, 56 * u, maxW); }
+}
+/* ---- كارت معلومة (شيبس) بارتداد ---- */
+function chipTag(c, t, a, b, x, y, str, o) {
+  if (t < a || t > b) return;
+  o = o || {};
+  const col = o.col || P.coral, size = o.size || 46, inP = eSpring(span(t, a, a + 0.7)), outP = eIn(span(t, b - 0.28, b));
+  c.save(); setF(c, size, F3, 900);
+  const tw = Math.min(760, c.measureText(str).width), h = size * 2.2, w = tw + h + 66;
+  c.translate(x, y + (1 - inP) * 90 - outP * 70 + Math.sin(t * 2.1) * 4);
+  c.scale(0.6 + 0.4 * inP, 0.6 + 0.4 * inP); c.rotate((1 - inP) * -0.09);
+  c.globalAlpha *= span(t, a, a + 0.16) * (1 - outP);
+  for (let i = 3; i >= 1; i--) rr(c, -w / 2 - i * 5, -h / 2 + 14 - i * 2, w + i * 10, h + i * 8, h / 2 + i * 5, 'rgba(36,12,100,0.07)');
+  rr(c, -w / 2, -h / 2 + 12, w, h, h / 2, col);
+  rr(c, -w / 2, -h / 2, w, h, h / 2, lin(c, -w / 2, -h / 2, w / 2, h / 2, ['#FFFFFF', col]));
+  rr(c, -w / 2 + 9, -h / 2 + 9, w - 18, h - 18, h / 2 - 8, lin(c, 0, -h / 2, 0, h / 2, ['#FFFFFF', '#FFF4E6', '#F1E9FF']));
+  const bx = w / 2 - h / 2 - 2;
+  disc(c, bx, 0, h * 0.34, rad(c, bx, 0, 0, h * 0.46, ['#FFFFFF', col], bx - h * 0.1, -h * 0.12));
+  spark(c, bx, 0, h * 0.24, '#FFFFFF', t);
+  txt(c, str, -w / 2 + 22 + tw / 2, 2, size, P.ink, F3, 900, tw);
+  spark(c, -w / 2 + 14, -h / 2 + 6, 20 + Math.sin(t * 6) * 5, P.sun, t);
+  c.restore();
+}
+`;
+
+  /* ---------- ستايل ١: «لو الشمس انطفت» ---------- */
+  const SUN = CORE + `
+/* ===== ستايل الشمس: فضا وسما، ألوان دافية على غامق، كاميرا بطيئة، خطوط Lalezar/Cairo ===== */
+const P = {
+  sun: '#FFD24A', tang: '#FF8A2A', coral: '#FF5376', pink: '#FF8FC4', cream: '#FFF7EA', white: '#FFFFFF',
+  ink: '#2E1F63', violet: '#6B52F2', lilac: '#C9BBFF', aqua: '#1FD3C2', sky: '#3FB6FF', ice: '#CDF3FF',
+  blue: '#3470F5', leaf: '#57D57E', leaf2: '#22A36C', night: '#24177A'
+};
+const F1 = "'Lalezar','Cairo',sans-serif", F2 = "'Cairo','Tajawal',sans-serif", F3 = "'Tajawal','Cairo',sans-serif";
+const GOLD = '#FFC63D', CARD_INK = '#231B40', CAP_CREAM = '#FFF6E5';
+const SKY_NIGHT = ['#0A0A28', '#24177A', '#2A1466'];
+const SKY_DUSK = ['#2A1466', '#8E2752', '#FF8A2A'];
+const SKY_DAY = ['#3FB6FF', '#CDF3FF', '#FFF7EA'];
+function sunDisc(c, x, y, r, t, on) {
+  if (r <= 0) return;
+  glow(c, x, y, r * 2.6, 'rgba(255,210,74,0.55)', 1);
+  glow(c, x, y, r * 1.5, 'rgba(255,138,42,0.55)', 1);
+  disc(c, x, y, r, lin(c, x, y - r, x, y + r, [P.cream, P.sun, P.tang]));
+  if (on) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + t * 0.12; seg(c, x + Math.cos(a) * r * 1.1, y + Math.sin(a) * r * 1.1, x + Math.cos(a) * r * 1.32, y + Math.sin(a) * r * 1.32, r * 0.07, 'rgba(255,210,74,0.75)'); }
+}
+function panelCard(c, x, y, w, h, accent, r) {
+  r = r === undefined ? 46 : r;
+  for (let i = 3; i >= 1; i--) rr(c, x - w / 2 - i * 5, y - h / 2 + 14 - i * 2, w + i * 10, h + i * 8, r + i * 5, 'rgba(36,12,100,0.07)');
+  rr(c, x - w / 2, y - h / 2 + 12, w, h, r, 'rgba(42,20,102,0.9)');
+  rr(c, x - w / 2, y - h / 2, w, h, r, lin(c, x - w / 2, y - h / 2, x + w / 2, y + h / 2, [accent, 'rgba(42,20,102,0.9)']));
+  rr(c, x - w / 2 + 9, y - h / 2 + 9, w - 18, h - 18, r - 8, lin(c, 0, y - h / 2, 0, y + h / 2, ['#FFFFFF', '#FFF4E6', '#F1E9FF']));
+}
+`;
+  const PUZ = CORE + `
+/* ===== ستايل الألغاز: كارت خشب ودهبي، بانر أحمر، ختم، سلام نص، كاميرا ثابتة تقريبًا ===== */
+const P = {
+  gold: '#FFC63D', gold2: '#FFE17A', orange: '#F28C28', cream: '#FFF6E5', ink: '#231B40', navy: '#1B2A49',
+  wood: '#9C6440', wood2: '#8A5A3B', wood3: '#6B4226', green: '#2F8A4C', blue: '#1F7FC4', red: '#C73F58',
+  purple: '#8B6CF0', paper: '#D6D2B8', night: '#141024'
+};
+const F1 = "'Lalezar','Cairo',sans-serif", F2 = "'Cairo','Tajawal',sans-serif", F3 = "'Tajawal','Cairo',sans-serif";
+const GOLD = '#FFC63D', CARD_INK = '#231B40', CAP_CREAM = '#FFF6E5';
+function woodBoard(c, x, y, w, h, t) {
+  rr(c, x - w / 2, y - h / 2, w, h, 54, lin(c, x, y - h / 2, x, y + h / 2, [P.wood2, P.wood3]));
+  rr(c, x - w / 2 + 12, y - h / 2 + 12, w - 24, h - 24, 44, lin(c, x, y - h / 2, x, y + h / 2, ['#A9713F', '#7B4C2B']));
+  for (let i = 0; i < 5; i++) {
+    const yy = y - h / 2 + 40 + i * (h - 80) / 4;
+    rr(c, x - w / 2 + 26, yy, w - 52, 6, 3, 'rgba(255,246,229,0.06)');
+  }
+  for (let i = 0; i < 4; i++) { const px = x - w / 2 + 34, py = y - h / 2 + 34 + i * (h - 68) / 3; disc(c, px, py, 9, P.gold); disc(c, px, py, 4, P.wood3); }
+}
+function bannerTag(c, name, n, lt, W, H, u, t0, t1) {
+  const p = eBack(pr(lt, t0, 0.6)), out = eIO(pr(lt, t1 - 0.5, 0.5));
+  if (p <= 0 || out >= 1) return;
+  const size = 58 * u, y = H * 0.085 - (1 - p) * 260 * u - out * 300 * u;
+  c.save(); setF(c, size, F1, 900);
+  const w = c.measureText(name).width + 90 * u, h = size * 1.75;
+  c.translate(W / 2, y); c.rotate(-0.02 + Math.sin(lt * 2) * 0.008);
+  [-1, 1].forEach(d => poly(c, [[d * (w / 2 - 10 * u), -h * 0.25], [d * (w / 2 + 56 * u), -h * 0.25], [d * (w / 2 + 34 * u), h * 0.12], [d * (w / 2 + 56 * u), h * 0.55], [d * (w / 2 - 10 * u), h * 0.55]], '#A02F46', 5 * u));
+  rr(c, -w / 2, -h / 2, w, h, 22 * u, P.red, 6 * u);
+  txt(c, name, 0, 4 * u, size, '#FFFFFF', F1, 900);
+  rr(c, -90 * u, -h / 2 - 46 * u, 180 * u, 56 * u, 24 * u, P.gold, 5 * u);
+  txt(c, 'لغز ' + ar(n), 0, -h / 2 - 16 * u, 38 * u, P.ink, F1, 900);
+  c.restore();
+}
+function slamTitle(c, s, t, x, y, size, color, t0, dur, maxW) {
+  const age = t - t0;
+  if (age < 0 || age > dur) return;
+  c.save(); setF(c, size, F1, 900);
+  const w = c.measureText(s).width, fit = Math.min(1, maxW / (w || 1)), out = pr(age, dur - 0.28, 0.28), IN = 0.2;
+  const after = Math.max(0, age - IN), p = pr(age, 0, IN);
+  const sc = age < IN ? 3 - 2 * p * p : 1 + 0.16 * Math.exp(-8 * after) * Math.sin(30 * after) + out * 0.4;
+  c.translate(x, y - out * size * 0.4); c.rotate((1 - p) * -0.14 - 0.02); c.scale(fit, fit);
+  if (after > 0 && after < 0.45) for (let i = 0; i < 16; i++) {
+    const a = i / 16 * TAU, r0 = 1 + after * 1.1, rx = w / 2 + 30, ry = size * 0.75;
+    seg(c, Math.cos(a) * rx * r0, Math.sin(a) * ry * r0, Math.cos(a) * rx * (r0 + 0.16), Math.sin(a) * ry * (r0 + 0.2), size * 0.08 * (1 - after / 0.45), '#FFFFFF');
+  }
+  c.globalAlpha = pr(age, 0, 0.08) * (1 - out);
+  c.scale(sc, sc); c.lineJoin = 'round'; c.lineWidth = size * 0.2; c.strokeStyle = P.ink;
+  c.strokeText(s, 0, size * 0.09); c.strokeText(s, 0, 0); c.fillStyle = color; c.fillText(s, 0, 0);
+  c.restore();
+}
+`;
+
+  /* ---------- ستايل ١: عرض حي + قواعد للموديل ---------- */
+  const SUN_PREVIEW = `
+const CAPS = [{ a: 0, b: 5.2, s: 'الضوء خد ٨ دقايق و٢٠ ثانية.' }];
+function frame(c, t, W, H) {
+  const u = Math.min(W, H) / 1000, lt = t % 6;
+  skyFill(c, W, H, ['#0A0A28', '#24177A', '#8E2752']);
+  stars(c, W, H, t, 0.85, 70);
+  const rise = eOut(span(lt, 0, 1.4));
+  sunDisc(c, W * 0.5, lerp(H * 0.86, H * 0.44, rise), W * 0.15, t, true);
+  chipTag(c, lt, 1.1, 4.4, W * 0.5, H * 0.24, '٣٠٠ ألف كم/ث', { col: P.aqua, size: 40 * u });
+  captions(c, lt, W, H, CAPS);
+}`;
+  const SUN_RULES = `STYLE: "لو الشمس انطفت" (cinematic space / science what-if).
+Use the prelude above verbatim: P, F1 (Lalezar), F2 (Cairo), F3 (Tajawal), the caption system, chipTag, sunDisc, panelCard.
+LOOK: deep night sky to dusk (SKY_NIGHT / SKY_DUSK / SKY_DAY), warm sun golds against dark violet, cream text, one accent per scene.
+TYPE: big titles in F1 900, body in F2, numbers in F3; nothing smaller than 34*u.
+CAMERA: one slow drift or zoom per scene (drift(), 3-6*u), never more than two moves in a whole film, quake() on an impact only.
+CAPTIONS: declare const CAPS = [{a,b,s}] and call captions(ctx,t,W,H,CAPS) LAST, after every other draw. Two rows max, never cover a caption with anything.
+CHIPS: chipTag at y around H*0.24-0.30, one at a time, x kept between 0.2*W and 0.8*W so nothing is clipped.
+SCENES: space and sky, a sun disc rising or dying, a globe, a ridge landscape, a HUD counter card, a clock card, a stat panel, a comparison split, a quote card, an end card.
+SOUND: boom on an impact, pop on a chip, tick on a counter, whoosh on a cut, rise before a boom, chime to resolve. 6-14 cues in a 60 s film.`;
+  const SUN_DEMO = `
+const DURATION = 8;
+const SFX = [
+  { t: 0.15, type: 'chime', vol: 0.25 }, { t: 2.10, type: 'pop', vol: 0.24 },
+  { t: 5.40, type: 'boom', vol: 0.55 }, { t: 6.60, type: 'rise', vol: 0.35 }, { t: 7.20, type: 'chime', vol: 0.4 }
+];
+const CAPS = [
+  { a: 0.80, b: 3.90, s: 'لو الشمس انطفت دلوقتي، الضوء لسه في الطريق.' },
+  { a: 4.20, b: 7.75, s: '٨ دقايق و٢٠ ثانية… وبعدها ظلام.' }
+];
+function frame(c, t, W, H) {
+  const u = Math.min(W, H) / 1000;
+  const dusk = sat(t / 7), off = sat((t - 5.4) / 0.3);
+  skyFill(c, W, H, [blend('#0A0A28', '#24177A', dusk), blend('#24177A', '#8E2752', dusk * 0.8), blend('#2A1466', '#FF8A2A', dusk * 0.45)]);
+  stars(c, W, H, t, 1 - dusk * 0.85, 90);
+  glow(c, W * 0.5, H * 0.44, W * 1.15, 'rgba(255,138,42,0.16)', 1);
+  c.save(); drift(c, t, 4 * u);
+  const rise = eOut(span(t, 0, 1.7));
+  const sy = lerp(H * 0.86, H * 0.44, rise), sr = W * 0.155 * (1 - off * 0.85);
+  sunDisc(c, W * 0.5, sy, sr, t, off < 0.5);
+  if (off > 0) { c.globalAlpha = off; disc(c, W * 0.5, sy, sr * 1.02, 'rgba(20,14,40,0.85)'); c.globalAlpha = 1; }
+  c.restore();
+  const el = 500 * keys(t, [[0, 0.06], [5.4, 1]]);
+  const mm = Math.floor(el / 60), ss = Math.floor(el % 60);
+  const pw = 470 * u, ph = 176 * u, py = H * 0.135;
+  c.save(); c.translate(W * 0.5, py);
+  rr(c, -pw / 2, -ph / 2 + 10 * u, pw, ph, ph / 2, 'rgba(14,8,40,0.35)');
+  rr(c, -pw / 2, -ph / 2, pw, ph, ph / 2, 'rgba(18,10,48,0.62)', 3 * u, 'rgba(255,198,61,0.55)');
+  txt(c, ar(mm) + ':' + (ss < 10 ? '٠' + ar(ss) : ar(ss)), 0, -18 * u, 84 * u, '#FFF7EA', F1, 900);
+  txt(c, 'عدّى من الانطفاء', 0, 52 * u, 26 * u, '#FFC63D', F2, 800);
+  c.restore();
+  chipTag(c, t, 1.9, 4.2, W * 0.5, H * 0.255, 'الضوء بياخد ٨:٢٠', { col: P.coral, size: 44 * u });
+  if (t > 6.4) {
+    const p = eBack(span(t, 6.4, 7.1));
+    c.save(); c.globalAlpha = p;
+    txt(c, 'وبعدها… ظلام', W * 0.5, H * 0.62, 96 * u, P.cream, F1, 900, W * 0.8);
+    c.restore();
+  }
+  captions(c, t, W, H, CAPS);
+}`;
+
+  /* ---------- ستايل ٢: «الألغاز» ---------- */
+  const PUZ_PREVIEW = `
+const CAPS = [{ a: 0, b: 5.2, s: 'تلات كرات… واحدة بس فيها المفتاح.' }];
+function frame(c, t, W, H) {
+  const u = Math.min(W, H) / 1000, lt = t % 6;
+  skyFill(c, W, H, ['#141024', '#1B2A49', '#2C3A63']);
+  glow(c, W * 0.5, H * 0.55, W * 0.8, 'rgba(255,198,61,0.18)', 1);
+  woodBoard(c, W * 0.5, H * 0.58, W * 0.78, H * 0.34, t);
+  for (let i = 0; i < 3; i++) {
+    const p = eSpring(span(lt, 0.4 + i * 0.25, 1.4 + i * 0.25));
+    disc(c, W * (0.28 + i * 0.22), lerp(H * 0.16, H * 0.58, p), W * 0.065, rad(c, 0, 0, 0, W * 0.08, ['#FFFFFF', i === 1 ? P.gold : P.paper]));
+    disc(c, W * (0.28 + i * 0.22), lerp(H * 0.16, H * 0.58, p), W * 0.022, P.wood3);
+  }
+  bannerTag(c, 'الكرات التلاتة', 1, lt, W, H, u, 0.2, 5.6);
+  captions(c, lt, W, H, CAPS);
+}`;
+  const PUZ_RULES = `STYLE: "الألغاز" (puzzle / riddle series).
+Use the prelude above verbatim: P, F1 (Lalezar), F2 (Cairo), F3 (Tajawal), the caption system, woodBoard, bannerTag, slamTitle, chipTag.
+LOOK: warm wood and brass on a deep navy night, one red banner, gold medallions, cream paper.
+TYPE: banner and slams in F1 900 with a dark outline, body in F2, numbers in F3.
+CAMERA: almost static. The motion is the objects snapping into place, not the camera.
+BANNER: bannerTag(name, number, t, W, H, u, tIn, tOut) sits at the top for the whole scene.
+SLAMS: slamTitle() hits the screen with a shake and a spark burst, then holds for at least 0.8 s.
+CAPTIONS: declare const CAPS = [{a,b,s}] and call captions(ctx,t,W,H,CAPS) LAST. Two rows max.
+SCENES: a board with pieces, a medallion with a number, a key and a lock, a riddle card, a reveal slam, a tries counter.
+SOUND: tick when a piece snaps, pop on a reveal, boom on a slam, chime on the answer. 6-14 cues in a 60 s film.`;
+  const PUZ_DEMO = `
+const DURATION = 8;
+const SFX = [
+  { t: 0.20, type: 'pop', vol: 0.24 }, { t: 0.95, type: 'tick', vol: 0.28 }, { t: 1.20, type: 'tick', vol: 0.28 },
+  { t: 1.45, type: 'tick', vol: 0.28 }, { t: 1.70, type: 'tick', vol: 0.3 }, { t: 3.10, type: 'boom', vol: 0.5 },
+  { t: 6.90, type: 'chime', vol: 0.4 }
+];
+const CAPS = [
+  { a: 0.60, b: 3.60, s: 'تلات كرات… واحدة بس فيها المفتاح.' },
+  { a: 3.90, b: 7.80, s: 'عينك تفضل على الكرة اللي في النص.' }
+];
+function frame(c, t, W, H) {
+  const u = Math.min(W, H) / 1000;
+  skyFill(c, W, H, ['#141024', '#1B2A49', '#2C3A63']);
+  glow(c, W * 0.5, H * 0.58, W * 0.85, 'rgba(255,198,61,0.16)', 1);
+  stars(c, W, H, t, 0.35, 40);
+  c.save(); c.globalAlpha = 0.45; ell(c, W * 0.5, H * 0.775, W * 0.44, H * 0.035, 'rgba(0,0,0,0.55)'); c.restore();
+  woodBoard(c, W * 0.5, H * 0.565, W * 0.80, H * 0.285, t);
+  const shuffle = keys(t, [[1.6, 0], [2.6, 1], [3.4, 0]]);
+  for (let i = 0; i < 3; i++) {
+    const p = eSpring(span(t, 0.3 + i * 0.22, 1.5 + i * 0.22));
+    const base = W * (0.28 + i * 0.22), wob = Math.sin(t * 3 + i * 2) * W * 0.02 * shuffle;
+    const x = base + wob, y = lerp(H * 0.18, H * 0.565, p);
+    ell(c, x, y + W * 0.07, W * 0.062, W * 0.02, 'rgba(0,0,0,0.3)');
+    glow(c, x, y, W * 0.10, i === 1 ? 'rgba(255,198,61,0.35)' : 'rgba(255,255,255,0.10)', 1);
+    disc(c, x, y, W * 0.068, rad(c, x - W * 0.02, y - W * 0.02, 0, W * 0.09, ['#FFFFFF', i === 1 ? P.gold : P.paper]));
+    disc(c, x, y, W * 0.022, i === 1 ? P.red : P.wood3);
+  }
+  bannerTag(c, 'الكرات التلاتة', 1, t, W, H, u, 0.15, 7.7);
+  slamTitle(c, 'فين المفتاح؟', t, W * 0.5, H * 0.345, 104 * u, P.gold, 2.9, 4.6, W * 0.78);
+  captions(c, t, W, H, CAPS);
+}`;
+
+  /* ---------- تعريف الستايلات ---------- */
+  const STYLES = [
+    {
+      id: 'sun', name: 'لو الشمس انطفت', tag: 'سينمائي · فضا وسما',
+      use: 'علم، فضا، سيناريوهات «لو…؟»', accent: '#FF8A2A', accent2: '#FFD24A', ink: '#24177A',
+      pack: SUN, demo: SUN_DEMO, rules: SUN_RULES, preview: SUN_PREVIEW,
+      sample: 'الضوء خد ٨ دقايق و٢٠ ثانية عشان يوصلك.'
+    },
+    {
+      id: 'puzzles', name: 'الألغاز', tag: 'خشب ودهبي · لغز',
+      use: 'ألغاز، تحديات، أسئلة للجمهور', accent: '#C73F58', accent2: '#FFC63D', ink: '#141024',
+      pack: PUZ, demo: PUZ_DEMO, rules: PUZ_RULES, preview: PUZ_PREVIEW,
+      sample: 'تلات كرات… واحدة بس فيها المفتاح.'
+    }
+  ];
+  window.JMStyles = STYLES;
+  window.JMStyleCore = CORE;
+
+  /* ---------- واجهة الستايلات ---------- */
+  const $ = s => document.querySelector(s);
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  };
+  let chosenId = LS.get('jm.style', 'sun');
+  if (!STYLES.some(s => s.id === chosenId)) chosenId = 'sun';
+  let styleDur = LS.get('jm.styleDur', 30);
+  let styleAspect = LS.get('jm.styleAspect', '9:16');
+
+  const byId = id => STYLES.filter(s => s.id === id)[0] || STYLES[0];
+
+  function jmToast(msg, bad) {
+    const t = $('#toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.toggle('bad', !!bad);
+    t.classList.add('on');
+    clearTimeout(jmToast.tm);
+    jmToast.tm = setTimeout(() => t.classList.remove('on'), 3600);
+  }
+
+  function copyOut(txt, label) {
+    const done = () => jmToast(label || 'اتنسخ');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done, () => { legacyCopy(txt); done(); });
+    } else { legacyCopy(txt); done(); }
+  }
+  function legacyCopy(txt) {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) { }
+    document.body.removeChild(ta);
+  }
+  window.__jmCopy = copyOut;
+
+  /* ---------- برومبت الستايل ---------- */
+  function aspectWH(a) { return a === '16:9' ? '1920×1080' : a === '1:1' ? '1080×1080' : '1080×1920'; }
+
+  function stylePrompt(st, idea, dur, asp) {
+    const base = (window.__jm && window.__jm.aiPrompt) ? window.__jm.aiPrompt() : '';
+    const u = [];
+    u.push(base);
+    u.push('');
+    u.push('============================================================');
+    u.push('FILM STYLE — "' + st.name + '" (' + st.tag + ')');
+    u.push('Copy the block below verbatim as the first thing in the file, then write the film on top of it.');
+    u.push('It is the look: palette, fonts, caption system, cards, chips, camera habits. Do not invent another look,');
+    u.push('and do not restyle these parts. New scenes, same language.');
+    u.push('------------------------------------------------------------');
+    u.push(st.pack.trim());
+    u.push('------------------------------------------------------------');
+    u.push(st.rules.trim());
+    u.push('============================================================');
+    u.push('');
+    u.push('THE FILM');
+    u.push('- Length: exactly ' + dur + ' seconds. Canvas ' + aspectWH(asp) + ' (W and H come from the page).');
+    u.push('- Everything must derive from W and H; nothing may sit outside 0..W / 0..H.');
+    u.push('- Captions: write real narration lines in Egyptian Arabic, 4-9 words each, one idea per caption.');
+    u.push('- Build NEW scenes for this idea. Do not reuse the scene list of the style example.');
+    u.push('');
+    u.push('IDEA: ' + (idea || '(write one short idea here)'));
+    u.push('');
+    u.push('RETURN EXACTLY THIS, IN THIS ORDER:');
+    u.push('1) A scenario: numbered beats with start-end seconds that add up to ' + dur + ' s, one line each, in Egyptian');
+    u.push('   Arabic, saying what is on screen and what the caption says. No code here.');
+    u.push('2) Then ONE fenced code block (```js ... ```) with the complete file: the prelude, const DURATION,');
+    u.push('   const SFX, const CAPS, and function frame(ctx, t, W, H). Nothing after the block.');
+    return u.join('\n');
+  }
+
+  /* ---------- تفكيك رد الموديل ---------- */
+  function splitReply(txt) {
+    txt = String(txt || '');
+    let code = '', scen = '';
+    const re = /```([a-zA-Z]*)[ \t]*\r?\n([\s\S]*?)```/g;
+    let m, best = '';
+    while ((m = re.exec(txt))) {
+      const body = m[2];
+      if (/function\s+frame\s*\(/.test(body) && body.length > best.length) best = body;
+    }
+    if (!best) {
+      const i = txt.search(/function\s+frame\s*\(/);
+      if (i >= 0) {
+        let start = txt.lastIndexOf('const DURATION', i);
+        if (start < 0) start = txt.lastIndexOf('const SFX', i);
+        if (start < 0) start = txt.lastIndexOf('const CAPS', i);
+        if (start < 0) start = i;
+        best = txt.slice(start);
+        const end = best.indexOf('```');
+        if (end > 0) best = best.slice(0, end);
+      }
+    }
+    if (best) {
+      code = best.trim();
+      scen = txt.split(best)[0].replace(/```[a-zA-Z]*/g, '').replace(/```/g, '').trim();
+      if (!scen) {
+        const after = txt.split(best)[1] || '';
+        scen = after.replace(/```[a-zA-Z]*/g, '').replace(/```/g, '').trim();
+      }
+    }
+    return { code: code, scenario: scen };
+  }
+  window.__jmSplitReply = splitReply;
+
+  function cleanCode(txt) {
+    const s = splitReply(txt);
+    return s.code || String(txt || '').replace(/```[a-zA-Z]*/g, '').replace(/```/g, '').trim();
+  }
+  window.__jmCleanCode = cleanCode;
+
+  /* ---------- الأفلام المحفوظة ---------- */
+  function filmsList() { return LS.get('jm.films', []); }
+  function saveFilm(rec) {
+    const list = filmsList();
+    list.unshift(rec);
+    LS.set('jm.films', list.slice(0, 40));
+    renderFilms();
+  }
+  function renderFilms() {
+    const box = $('#styFilms');
+    if (!box) return;
+    const list = filmsList();
+    if (!list.length) { box.innerHTML = '<div class="styempty">لسه مفيش فيلم محفوظ من ستايل — أول واحد هيتحفظ هنا لوحده.</div>'; return; }
+    box.innerHTML = list.slice(0, 6).map((f, i) => {
+      const st = byId(f.style);
+      return '<button class="styfilm" data-i="' + i + '"><i style="background:' + st.accent + '"></i>' +
+        '<b>' + esc(f.idea || f.name || 'فيلم') + '</b><span>' + esc(st.name) + ' · ' + Math.round(f.dur || 0) + ' ث</span></button>';
+    }).join('');
+    box.querySelectorAll('.styfilm').forEach(b => {
+      b.onclick = () => {
+        const f = filmsList()[+b.dataset.i];
+        if (!f) return;
+        if (f.code && window.__jm) {
+          window.__jm.applyCode(f.code);
+          goTab('code');
+          jmToast('فتحت: ' + (f.idea || 'فيلم محفوظ'));
+        }
+      };
+    });
+  }
+  function esc(s) { return String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  function goTab(name) {
+    const b = document.querySelector('.tab[data-tab="' + name + '"]');
+    if (b) b.click();
+  }
+  window.__jmGoTab = goTab;
+
+  /* ---------- معاينة حية لكل ستايل ---------- */
+  const previews = [];
+  function buildPreview(st, canvas) {
+    let fn = null;
+    try { fn = new Function('c', 't', 'W', 'H', st.pack + '\n' + st.preview + '\nframe(c,t,W,H);'); }
+    catch (e) { fn = null; }
+    return { canvas: canvas, ctx: canvas.getContext('2d'), fn: fn, st: st, err: null };
+  }
+  function drawPreviews(ts) {
+    const t = ts / 1000;
+    previews.forEach(p => {
+      const cv = p.canvas, c = p.ctx, W = cv.width, H = cv.height;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, W, H);
+      if (!p.fn) { c.fillStyle = '#1a1030'; c.fillRect(0, 0, W, H); return; }
+      try { p.fn(c, t, W, H); }
+      catch (e) {
+        if (!p.err) { p.err = String(e && e.message || e); }
+        c.fillStyle = '#2a1030'; c.fillRect(0, 0, W, H);
+        c.fillStyle = '#ffb3ba'; c.font = '11px sans-serif'; c.textAlign = 'center';
+        c.fillText('preview error', W / 2, H / 2);
+      }
+    });
+    requestAnimationFrame(drawPreviews);
+  }
+
+  function renderStyleCards() {
+    const grid = $('#styGrid');
+    if (!grid) return;
+    grid.innerHTML = STYLES.map(st => (
+      '<button class="stycard' + (st.id === chosenId ? ' on' : '') + '" data-id="' + st.id + '">' +
+      '<canvas class="stycanvas" width="300" height="420" data-id="' + st.id + '"></canvas>' +
+      '<div class="stymeta"><b>' + esc(st.name) + '</b><span>' + esc(st.tag) + '</span>' +
+      '<em>' + esc(st.use) + '</em></div>' +
+      '<i class="stytick">✓</i></button>'
+    )).join('');
+    grid.querySelectorAll('.stycard').forEach(card => {
+      card.onclick = () => {
+        chosenId = card.dataset.id;
+        LS.set('jm.style', chosenId);
+        grid.querySelectorAll('.stycard').forEach(c => c.classList.toggle('on', c.dataset.id === chosenId));
+        syncStyleHead();
+      };
+    });
+    previews.length = 0;
+    grid.querySelectorAll('.stycanvas').forEach(cv => {
+      const st = byId(cv.dataset.id);
+      previews.push(buildPreview(st, cv));
+    });
+  }
+
+  function syncStyleHead() {
+    const st = byId(chosenId);
+    const el = $('#styNow');
+    if (el) el.innerHTML = '<b>' + esc(st.name) + '</b><span>' + esc(st.tag) + '</span>';
+    const btn = $('#styDemo');
+    if (btn) btn.textContent = 'شغّل ستايل ' + st.name;
+  }
+
+  function syncSegs() {
+    document.querySelectorAll('#styDur [data-d]').forEach(b => b.classList.toggle('on', +b.dataset.d === styleDur));
+    document.querySelectorAll('#styAspect [data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === styleAspect));
+  }
+
+  function wireStyles() {
+    renderStyleCards();
+    syncStyleHead();
+    syncSegs();
+    renderFilms();
+    requestAnimationFrame(drawPreviews);
+
+    document.querySelectorAll('#styDur [data-d]').forEach(b => {
+      b.onclick = () => { styleDur = +b.dataset.d; LS.set('jm.styleDur', styleDur); syncSegs(); };
+    });
+    document.querySelectorAll('#styAspect [data-a]').forEach(b => {
+      b.onclick = () => { styleAspect = b.dataset.a; LS.set('jm.styleAspect', styleAspect); syncSegs(); };
+    });
+
+    const bp = $('#styPrompt');
+    if (bp) bp.onclick = () => {
+      const st = byId(chosenId);
+      const idea = ($('#styIdea') || {}).value || '';
+      if (!idea.trim()) { jmToast('اكتب فكرتك الأول — سطر واحد يكفي', true); const el = $('#styIdea'); if (el) el.focus(); return; }
+      const txt = stylePrompt(st, idea.trim(), styleDur, styleAspect);
+      const out = $('#styOut');
+      if (out) {
+        out.classList.add('on');
+        out.innerHTML = '<div class="styouthead"><b>برومبت ستايل ' + esc(st.name) + '</b><span>' + txt.length + ' حرف</span>' +
+          '<button class="btn primary" id="styCopy2">نسخ</button></div><pre id="styPre"></pre>';
+        $('#styPre').textContent = txt;
+        $('#styCopy2').onclick = () => copyOut(txt, 'البرومبت اتنسخ — الزقه في الموديل');
+      }
+      copyOut(txt, 'البرومبت اتنسخ — الزقه في الموديل');
+      LS.set('jm.lastIdea', idea.trim());
+      LS.set('jm.lastStyle', chosenId);
+    };
+
+    const bd = $('#styDemo');
+    if (bd) bd.onclick = () => {
+      const st = byId(chosenId);
+      if (window.__jm && window.__jm.applyCode) {
+        window.__jm.applyCode(st.demo);
+        goTab('preview');
+        jmToast('شغّلنا ستايل ' + st.name + ' — ٨ ثواني، شوفه في المعاينة');
+      }
+    };
+
+    const bu = $('#styUse');
+    if (bu) bu.onclick = () => {
+      const st = byId(chosenId);
+      const raw = ($('#styPaste') || {}).value || '';
+      if (!raw.trim()) { jmToast('الزق رد الموديل كامل الأول', true); return; }
+      const r = splitReply(raw);
+      if (!r.code) { jmToast('مفيش كود في الرد — لازم يكون فيه function frame', true); return; }
+      if (window.__jm && window.__jm.applyCode) window.__jm.applyCode(r.code);
+      const scen = $('#styScen');
+      if (scen) {
+        scen.classList.add('on');
+        scen.innerHTML = '<div class="styouthead"><b>السيناريو</b><button class="btn ghost" id="styScenCopy">نسخ</button></div><div class="styscentext"></div>';
+        scen.querySelector('.styscentext').textContent = r.scenario || '(الموديل مرجّعش سيناريو — الكود بس)';
+        const cp = $('#styScenCopy');
+        if (cp) cp.onclick = () => copyOut(r.scenario || '', 'السيناريو اتنسخ');
+      }
+      const dur = (window.__jm && window.__jm.state && window.__jm.state.duration) || styleDur;
+      saveFilm({ style: st.id, idea: ($('#styIdea') || {}).value || '', scenario: r.scenario, code: r.code, dur: dur, at: Date.now() });
+      goTab('code');
+      jmToast('الكود اتحمّل — والسيناريو اتحفظ معاه');
+    };
+
+    const bc = $('#styClean');
+    if (bc) bc.onclick = () => {
+      const ta = $('#styPaste');
+      if (!ta || !ta.value.trim()) { jmToast('مفيش حاجة تتنضف', true); return; }
+      const clean = cleanCode(ta.value);
+      ta.value = clean;
+      jmToast(clean ? 'اتنضف — بقى ' + clean.split('\n').length + ' سطر' : 'مفيش كود في النص ده', !clean);
+    };
+  }
+
+  window.__jmWireStyles = wireStyles;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireStyles);
+  else wireStyles();
+  window.__jmStyleState = function () { return { chosenId: chosenId, dur: styleDur, aspect: styleAspect }; };
 })();
 
 </script>
