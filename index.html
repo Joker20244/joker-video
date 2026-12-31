@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.14";
+window.JM_BUILD = "2026.12.31.15";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -676,7 +676,7 @@ body.jmfullbody{overflow:hidden}
       <b>جوكر <span>موشن</span></b>
       <small>كود يطلع فيديو — من غير أي برنامج</small>
     </div>
-    <div class="badge">v3.14 · بيت رندر على تليفونك</div>
+    <div class="badge">v3.15 · بيت رندر على تليفونك</div>
   </header>
 
   <div class="resume" id="resume">
@@ -9597,6 +9597,96 @@ function frame(c, t, W, H) {
     };
     setInterval(showVoiceLen, 1200);
     showVoiceLen();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+})();
+
+</script>
+
+<script>
+/* ================= جوكر موشن — دفعة ١٠: حماية من الرندر الواقف + شرح أخطاء ملف المشروع ================= */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  function toast(m, b) {
+    const t = $('#toast'); if (!t) return;
+    t.textContent = m; t.classList.toggle('bad', !!b); t.classList.add('on');
+    clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('on'), 4000);
+  }
+  const st = () => (window.__jm && window.__jm.state) || {};
+
+  /* ---------- ٥١: لو الرندر وقف من غير تقدم، وقفه وقول السبب ---------- */
+  let lastPct = '', lastMove = 0, warned = false;
+  setInterval(() => {
+    const s = st();
+    const pct = ($('#pct') || {}).textContent || '';
+    if (!s.rendering) { lastPct = ''; lastMove = 0; warned = false; return; }
+    if (pct !== lastPct) { lastPct = pct; lastMove = Date.now(); return; }
+    if (!lastMove) { lastMove = Date.now(); return; }
+    if (Date.now() - lastMove > 25000 && !warned) {
+      warned = true;
+      const btn = $('#cancelBtn');
+      if (btn) btn.click();
+      const eb = $('#errBox');
+      if (eb) {
+        eb.className = 'errbox on';
+        eb.innerHTML = '<b>الرندر وقف:</b> ٢٥ ثانية من غير أي تقدم في الفريمات — يعني الكود بيلف في حلقة لا نهائية أو بيعمل شغل تقيل أوي في فريم واحد.<br>' +
+          'جرّب: قلّل عدد العناصر في الفريم، شيل اللوب اللي بيعيد نفسه، أو ابعد أي حساب تقيل برّه frame() واعمله مرة واحدة فوق.';
+      }
+      toast('الرندر اتوقف — الكود واقف في فريم واحد', true);
+    }
+  }, 3000);
+
+  /* ---------- ٤٦: شرح أخطاء ملف المشروع بأمثلة ---------- */
+  const HINTS = [
+    { re: /schema/i, t: 'لازم أول حقل يكون "schema": "joker.project" بالحرف.' },
+    { re: /version/i, t: 'حقل "version" لازم يكون 1.' },
+    { re: /scenes/i, t: 'لازم "scenes" فيها مشهد واحد على الأقل، وكل مشهد فيه "at" و"dur" و"layers".' },
+    { re: /font/i, t: 'الخط لازم واحد من: title أو body أو num.' },
+    { re: /transition\.kind|transition/i, t: 'نوع الانتقال واحد من: none أو fade أو slide أو wipe.' },
+    { re: /\bat\b/, t: '"at" هي بداية المشهد بالثواني من أول الفيلم، مش من أول المشهد اللي قبله.' },
+    { re: /\bdur\b|duration/i, t: '"dur" مدة المشهد بالثواني، ولازم تكون أكبر من صفر، ومجموعها يساوي طول الفيلم.' },
+    { re: /layers/i, t: 'كل طبقة لازم يكون فيها "kind" (نص أو صورة أو ڤيديو أو شكل) وباقي حقولها.' },
+    { re: /media/i, t: 'لو استخدمت صورة أو ڤيديو، لازم يكون مرفوع في «ملفات المشروع» ونفس الـ id مكتوب في "media".' },
+    { re: /background|color|hex/i, t: 'الألوان لازم تكون hex زي "#071033".' },
+    { re: /fps/i, t: 'الـ fps واحد من 24 أو 30 أو 60.' },
+    { re: /size/i, t: '"size" فيها "w" و"h" بالبكسل، زي 1080×1920 للريلز.' }
+  ];
+  let lastRaw = '';
+  function rawMsg(box) {
+    const c = box.cloneNode(true);
+    c.querySelectorAll('[data-jm-extra]').forEach(n => n.remove());
+    return (c.textContent || '').trim();
+  }
+  function explain() {
+    const box = $('#projMsg');
+    if (!box) return;
+    const raw = rawMsg(box);
+    if (!raw || raw === lastRaw) return;
+    lastRaw = raw;
+    box.querySelectorAll('[data-jm-extra]').forEach(n => n.remove());
+    const hits = [];
+    HINTS.forEach(h => { if (h.re.test(raw) && hits.indexOf(h.t) < 0) hits.push(h.t); });
+    if (!hits.length) return;
+    const d = document.createElement('div');
+    d.setAttribute('data-jm-extra', '1');
+    d.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.12);font-size:11.5px;line-height:1.9;color:#FFB067';
+    d.innerHTML = hits.slice(0, 3).map(t => '• ' + t).join('<br>');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn ghost'; b.setAttribute('data-jm-extra', '1');
+    b.textContent = 'انسخ الغلط + الشرح للموديل';
+    b.style.marginTop = '8px';
+    b.onclick = () => {
+      const txt2 = raw + '\n\nالشرح:\n' + hits.join('\n') + '\n\nصلّح الملف ورجّعه كامل تاني، JSON بس.';
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt2).then(() => toast('اتنسخ للموديل'), () => toast('مش قادر أنسخ', true));
+      else toast('مش قادر أنسخ', true);
+    };
+    box.appendChild(d);
+    box.appendChild(b);
+  }
+  function wire() {
+    setInterval(explain, 900);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
