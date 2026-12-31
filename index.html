@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.3";
+window.JM_BUILD = "2027.01.01.1";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -5048,13 +5048,32 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
   /* ---------- المعاينة ---------- */
   const pv = els.preview;
   const pctx = pv.getContext('2d');
-  let pvScale = 0.35, pvRAF = null, pvT = 0, pvLast = 0;
+  let pvScale = 0, pvRAF = null, pvT = 0, pvLast = 0;
+  let pvScaleTarget = 0.35, pvScaleMin = 0.35, pvCeil = 9, pvCost = 16, pvFitNext = 0;
 
   function preset() { return PRESETS[state.aspect]; }
 
   // الكانفس بيتحسب بالبكسل صراحةً عشان الفريم كله يبان متوسّط (letterbox) وميتقطعش أبداً:
   // العرض المتاح = عرض الكارت (بحد أقصى 430)، والطول المتاح = 62% من الشاشة الظاهرة فعلاً
   // (visualViewport على الموبايل، عشان شريط المتصفح اللي بيفتح ويقفل).
+  // مقاس الكانفس بيتغير بس لما المقاس الجديد يختلف فعلاً — كل إسناد لـ width/height بيعيد تخصيص
+  // الذاكرة ويمسح الفريم، وكان ده بيعمل رعشة مع كل حركة لشريط المتصفح على الموبايل.
+  function setPvSize() {
+    const p = preset();
+    const w = Math.max(1, Math.round(p.w * pvScale));
+    const h = Math.max(1, Math.round(p.h * pvScale));
+    if (pv.width !== w) pv.width = w;
+    if (pv.height !== h) pv.height = h;
+    const ov = document.getElementById('pvOverlay');
+    if (ov) { if (ov.width !== w) ov.width = w; if (ov.height !== h) ov.height = h; }
+  }
+  function setPvScale(s) {
+    const next = Math.max(pvScaleMin, Math.min(pvScaleTarget, s));
+    if (Math.abs(next - pvScale) < 0.008) return;
+    pvScale = next;
+    setPvSize();
+  }
+
   function setupPreview() {
     const p = preset();
     const card = pv.closest ? pv.closest('.card') : null;
@@ -5073,9 +5092,12 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     let scale = Math.min(1.5, Math.max(0.1, wanted));
     const maxPx = 1600 * 1600;
     if (p.w * p.h * scale * scale > maxPx) scale = Math.sqrt(maxPx / (p.w * p.h));
-    pvScale = scale;
-    pv.width = Math.max(1, Math.round(p.w * pvScale));
-    pv.height = Math.max(1, Math.round(p.h * pvScale));
+    if (Math.abs(scale - pvScaleTarget) > 0.01) pvCeil = scale;   // مقاس جديد = نجرب من الأول
+    pvScaleTarget = scale;
+    pvScaleMin = Math.max(0.3, scale * 0.5);
+    // أول مرة بنبدأ بالدقة الكاملة (زي ما هي معتمدة)، وبعد كده بنحافظ على الدقة اللي الجهاز قدر عليها
+    pvScale = (pvScale > 0) ? Math.min(pvScaleTarget, Math.max(pvScaleMin, pvScale)) : scale;
+    setPvSize();
     pv.style.aspectRatio = p.w + ' / ' + p.h;
     pv.style.width = cssW + 'px';
     pv.style.height = cssH + 'px';
@@ -5098,7 +5120,13 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     }
   }
   // أي تغيير في حجم الشاشة (شريط المتصفح، لف الموبايل) بيعيد حساب المقاس وبيرسم فريم فوراً
+  let pvFitTimer = 0;
   function refitPreview() {
+    // شريط المتصفح على الموبايل بيبعت resize عشرات المرات وإحنا بنسكرول — بنستنى يهدى
+    clearTimeout(pvFitTimer);
+    pvFitTimer = setTimeout(refitNow, 140);
+  }
+  function refitNow() {
     try { setupPreview(); } catch (e) { }
     if (state.comp) {
       const p = preset();
@@ -5173,49 +5201,118 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
   }
 
   /* ---------- صوت المعاينة ---------- */
-  const pvA = { ctx: null, muted: false };
+  // زمان كان بيتبني صوت الفيلم كله مرة واحدة عند أول دوسة على المعاينة:
+  // فيلم ١٤٣ ثانية = ٧٠٠ نوديو صوت و١٤٠ بافر نويز في نفس اللحظة، والصفحة بتتعلّق على الموبايل.
+  // دلوقتي بنحجز شريحة صغيرة قدام (LOOKAHEAD) وبنكمّلها كل فريم، فالضغط على الفريم الواحد ثابت وصغير.
+  const PV_LOOKAHEAD = 0.9;   // ثانية قدام
+  const PV_PUMP_MAX = 8;      // أقصى عدد مؤثرات في المرة الواحدة
+  const pvA = { ctx: null, muted: false, bus: null, list: null, ptr: 0, from: 0, at: 0 };
   function pvStop() {
-    if (pvA.ctx) { try { pvA.ctx.close(); } catch (e) { } pvA.ctx = null; }
+    // بنقطع الصوت من غير ما نقفل الـ AudioContext — كان بيتقفل ويتعمل من جديد مع كل سحب للسلايدر
+    if (pvA.bus) {
+      try { pvA.bus.gain.cancelScheduledValues(0); pvA.bus.gain.setValueAtTime(0, pvA.ctx.currentTime); } catch (e) { }
+      try { pvA.bus.disconnect(); } catch (e) { }
+      pvA.bus = null;
+    }
+    pvA.list = null; pvA.ptr = 0;
+  }
+  function pvCtx() {
+    if (pvA.ctx) return pvA.ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { pvA.ctx = new AC(); } catch (e) { pvA.ctx = null; }
+    return pvA.ctx;
+  }
+  function pvArm(from) {
+    const ctx = pvCtx();
+    if (!ctx) return false;
+    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) { } }
+    if (pvA.bus) { try { pvA.bus.disconnect(); } catch (e) { } pvA.bus = null; }
+    try {
+      pvA.bus = ctx.createGain();
+      pvA.bus.connect(ctx.destination);
+    } catch (e) { pvA.bus = null; return false; }
+    const sfx = (state.comp && state.comp.sfx) || [];
+    pvA.list = sfx.slice().sort((a, b) => (a.t || 0) - (b.t || 0));
+    pvA.from = from;
+    pvA.at = ctx.currentTime + 0.06;
+    pvA.ptr = 0;
+    while (pvA.ptr < pvA.list.length && (pvA.list[pvA.ptr].t || 0) < from - 0.02) pvA.ptr++;
+    return true;
+  }
+  function pvPump() {
+    if (!pvA.bus || !pvA.list) return;
+    const ctx = pvA.ctx;
+    const now = ctx.currentTime;
+    // لو الفيلم والصوت ابتعدوا عن بعض (فريم اتأخر) بنعيد الضبط من مكان الفيلم الحالي
+    if (Math.abs(pvA.at + (pvT - pvA.from) - now) > 0.35) { pvArm(pvT); if (!pvA.bus) return; }
+    const horizon = pvT + PV_LOOKAHEAD;
+    let made = 0;
+    while (pvA.ptr < pvA.list.length && made < PV_PUMP_MAX) {
+      const e = pvA.list[pvA.ptr];
+      const et = e.t || 0;
+      if (et > horizon) break;
+      pvA.ptr++;
+      const when = pvA.at + (et - pvA.from);
+      if (when < now - 0.05) continue;   // فات وقته خلاص
+      try {
+        playSfx(ctx, { t: Math.max(now + 0.01, when), type: e.type, vol: e.vol === undefined ? 0.5 : e.vol }, pvA.bus);
+      } catch (e2) { }
+      made++;
+    }
   }
   function pvStart() {
     pvStop();
     if (pvA.muted) return;
     const sfx = (state.comp && state.comp.sfx) || [];
     if (!sfx.length) return;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    try {
-      pvA.ctx = new AC();
-      if (pvA.ctx.state === 'suspended') pvA.ctx.resume();
-      const now = pvA.ctx.currentTime + 0.06;
-      const from = pvT;
-      sfx.forEach((e) => {
-        const at = (e.t || 0) - from;
-        if (at < -0.02) return;
-        playSfx(pvA.ctx, { t: now + Math.max(0, at), type: e.type, vol: e.vol === undefined ? 0.5 : e.vol });
-      });
-    } catch (e) { pvStop(); }
+    if (pvArm(pvT)) pvPump();
   }
   function pvSync() {
     if (state.playing && !pvA.muted && window.__jmTab === 'preview' && !state.rendering) pvStart();
     else pvStop();
   }
 
+  // ميزانية الفريم: لو الجهاز مش قادر يرسم المعاينة بالدقة دي في الوقت، بننزّل دقة المعاينة شوية
+  // (الرندر النهائي مش بيتأثر — بيفضل بالدقة الكاملة). ولو الجهاز سريع بنرجّعها.
+  function pvBudget(cost, gap) {
+    const now = (window.performance || Date).now();
+    // بنقيس الحمل بالفريم كله (رسم + تأخير العرض) مش بوقت جافاسكريبت بس،
+    // لأن التقطيع على الموبايل غالباً من عرض البكسلات مش من الكود
+    const load = Math.min(400, Math.max(cost, gap || 0));
+    pvCost = pvCost * 0.7 + load * 0.3;
+    if (pvCost > 34 && pvScale > pvScaleMin + 0.005 && now > pvFitNext) {
+      // الدقة دي تقيلة على الجهاز — بننزّل، وبنسجّل إن اللي فوقها تقيل فمش نرجع لها تاني
+      pvCeil = Math.min(pvCeil, pvScale * 0.92);
+      pvFitNext = now + 700;
+      pvCost = 24;
+      setPvScale(pvScale * 0.8);
+    } else if (pvCost < 20 && pvScale < Math.min(pvScaleTarget, pvCeil) - 0.005 && now > pvFitNext) {
+      pvFitNext = now + 2500;
+      setPvScale(Math.min(pvScaleTarget, pvCeil, pvScale * 1.1));
+    }
+  }
   function previewLoop(ts) {
     pvRAF = requestAnimationFrame(previewLoop);
     // لو تاب المعاينة مش مفتوح، مفيش رسم خالص — توفير للجهاز
     if (window.__jmTab && window.__jmTab !== 'preview' && !state.rendering) { pvLast = ts; return; }
     if (!state.playing || state.rendering) { pvLast = ts; return; }
     if (!state.comp) return;
-    const dt = Math.min(0.1, (ts - pvLast) / 1000 || 0);
+    // الوقت بيتحرك بوقت الساعة الحقيقي (مش بعدد الفريمات) عشان الصوت والصورة يفضلوا مع بعض
+    // حتى لو الجهاز بيرسم أقل من ٦٠ فريم في الثانية
+    const real = (ts - pvLast) / 1000;
+    const dt = Math.min(0.25, real > 0 ? real : 0);
     pvLast = ts;
     pvT += dt;
     if (pvT > state.duration) { pvT = 0; if (state.playing) pvStart(); }
     const p = preset();
+    const c0 = (window.performance || Date).now();
     drawAt(pctx, state.comp.frame, pvT, p.w, p.h, pvScale, (e) => {
       state.errCount++;
       if (!state.lastErr) { state.lastErr = e.message; toast('خطأ في الكود — ' + whyOf(e.message), true); }
     });
+    pvBudget((window.performance || Date).now() - c0, dt * 1000);
+    pvPump();
     els.seek.value = String(Math.round((pvT / state.duration) * 1000));
     els.time.textContent = fmt(pvT) + ' / ' + fmt(state.duration);
     if (state.sel && state.project) drawOverlay();
@@ -5360,7 +5457,8 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     return await state.audio.ctx.decodeAudioData(ab);
   }
 
-  function playSfx(ctx, e) {
+  function playSfx(ctx, e, out) {
+    const OUT = out || ctx.destination;
     const t = Math.max(0, e.t || 0);
     const vol = e.vol === undefined ? 0.5 : e.vol;
     const type = e.type || 'tick';
@@ -5377,7 +5475,7 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
       g.gain.linearRampToValueAtTime(peak, t + atk);
       if (shape === 'exp') g.gain.exponentialRampToValueAtTime(0.0001, t + atk + dec);
       else g.gain.linearRampToValueAtTime(0.0001, t + atk + dec);
-      g.connect(ctx.destination);
+      g.connect(OUT);
       return g;
     };
     try {
@@ -5392,7 +5490,7 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
         g.gain.setValueAtTime(0.0001, t);
         g.gain.linearRampToValueAtTime(vol * 0.9, t + dur * 0.35);
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+        src.connect(bp); bp.connect(g); g.connect(OUT);
         src.start(t); src.stop(t + dur + 0.02);
       } else if (type === 'boom') {
         // ضربة: نغمة واطية بتنزل + طقة صغيرة في الأول + دبدبة نويز قصيرة
@@ -5435,7 +5533,7 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
         g.gain.setValueAtTime(0.0001, t);
         g.gain.linearRampToValueAtTime(vol * 0.8, t + dur * 0.92);
         g.gain.linearRampToValueAtTime(0.0001, t + dur);
-        src.connect(bp); bp.connect(g); g.connect(ctx.destination);
+        src.connect(bp); bp.connect(g); g.connect(OUT);
         src.start(t); src.stop(t + dur + 0.02);
       } else {
         // tick: طقة قصيرة من نويز مفلتر + جسم خفيف، مش صفارة
