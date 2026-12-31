@@ -11,7 +11,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.16";
+window.JM_BUILD = "2026.12.31.17";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -663,6 +663,10 @@ body.jmfullbody{overflow:hidden}
 #jmSfx.on{color:#57D57E}
 
 #jmEstOut.on{display:block!important}
+
+.jmsteps{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px}
+.jmstep{font-size:10.5px;padding:5px 9px;border-radius:9px;background:rgba(255,255,255,.05);color:#8FA0C4;border:1px solid rgba(255,255,255,.08)}
+.jmstep.ok{color:#57D57E;border-color:rgba(87,213,126,.35);background:rgba(87,213,126,.08)}
 </style>
 </head>
 <body>
@@ -679,7 +683,7 @@ body.jmfullbody{overflow:hidden}
       <b>جوكر <span>موشن</span></b>
       <small>كود يطلع فيديو — من غير أي برنامج</small>
     </div>
-    <div class="badge">v3.16 · بيت رندر على تليفونك</div>
+    <div class="badge">v3.17 · بيت رندر على تليفونك</div>
   </header>
 
   <div class="resume" id="resume">
@@ -714,6 +718,8 @@ body.jmfullbody{overflow:hidden}
       <span class="sub">ستايل · فكرة · فيلم</span>
     </div>
     <p class="styhint">الستايل مش لون — ده فيلم اتفك: البالِت، الخطوط ومقاساتها، الكابشن بالكارت والشريحة الدهبي، الشيبس والبانرات، حركة الكاميرا، ومفردات المشاهد. تختار ستايل، تكتب فكرتك في سطر، تاخد برومبت جاهز… ولما الموديل يرد، الزق رده كامل هنا وهو يفصل الكود عن السيناريو لوحده.</p>
+    <div class="jmsteps" id="jmSteps"></div>
+    <div class="jmtools" style="margin-bottom:8px"><button class="btn ghost" id="jmLast" type="button">رجّع آخر فيلم اشتغلت عليه</button></div>
     <div class="stygrid" id="styGrid"></div>
     <div class="stypick" id="styNow"></div>
     <div class="field" style="margin-top:12px">
@@ -9706,6 +9712,95 @@ function frame(c, t, W, H) {
   }
   function wire() {
     setInterval(explain, 900);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+})();
+
+</script>
+
+<script>
+/* ================= جوكر موشن — دفعة ١١: شريط «إيه الخطوة الجاية» + رجوع لآخر فيلم ================= */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  function toast(m, b) {
+    const t = $('#toast'); if (!t) return;
+    t.textContent = m; t.classList.toggle('bad', !!b); t.classList.add('on');
+    clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('on'), 3200);
+  }
+  const st = () => (window.__jm && window.__jm.state) || {};
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+  };
+
+  /* ---------- شريط الخطوة الجاية ---------- */
+  function steps() {
+    const s = st();
+    const code = (($('#code') || {}).value || '').trim();
+    const films = LS.get('jm.films', []);
+    const out = [];
+    out.push({ ok: !!code, t: code ? 'الكود محمّل' : 'الزق كود أو اختار ستايل' });
+    out.push({ ok: !!(s.comp && s.comp.frame), t: (s.comp && s.comp.frame) ? 'الكود شغال' : 'صلّح الكود عشان يشتغل' });
+    out.push({ ok: !!(s.audio && s.audio.voice), t: (s.audio && s.audio.voice) ? 'الفويس محمّل' : 'حمّل الفويس (اختياري)' });
+    const hasFilm = films.length > 0;
+    out.push({ ok: hasFilm, t: hasFilm ? films.length + ' فيلم محفوظ' : 'مفيش فيلم محفوظ لسه' });
+    return out;
+  }
+  function paintSteps() {
+    const box = $('#jmSteps');
+    if (!box) return;
+    const list = steps();
+    box.innerHTML = list.map(x => '<span class="jmstep' + (x.ok ? ' ok' : '') + '">' + (x.ok ? '✓ ' : '• ') + x.t + '</span>').join('');
+  }
+
+  /* ---------- رجوع لآخر فيلم ---------- */
+  function lastFilm() {
+    const f = LS.get('jm.lastFilm', null);
+    if (!f || !f.code) { toast('لسه مفيش فيلم اشتغلت عليه', true); return; }
+    const ta = $('#code');
+    if (!ta) return;
+    ta.value = f.code;
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+    if (window.__jm && window.__jm.applyCode) window.__jm.applyCode(f.code);
+    if (f.style) LS.set('jm.style', f.style);
+    if (f.idea) { const i = $('#styIdea'); if (i) i.value = f.idea; }
+    const tab = document.querySelector('.tab[data-tab="code"]');
+    if (tab) tab.click();
+    toast('رجّعت آخر فيلم: ' + (f.idea || 'بدون اسم'));
+  }
+  function remember() {
+    const code = (($('#code') || {}).value || '').trim();
+    if (!code) return;
+    const prev = LS.get('jm.lastFilm', null);
+    if (prev && prev.code === code) return;
+    LS.set('jm.lastFilm', { code: code, style: LS.get('jm.style', 'sun'), idea: LS.get('jm.lastIdea', ''), at: Date.now() });
+  }
+
+  /* ---------- اختصارات لوحة المفاتيح ---------- */
+  function keys(e) {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      const p = $('#playBtn'); if (p) p.click();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      const c = $('#copyCodeBtn'); if (c) c.click();
+    }
+  }
+
+  function wire() {
+    paintSteps();
+    setInterval(paintSteps, 1500);
+    setInterval(remember, 6000);
+    const b = $('#jmLast');
+    if (b) b.onclick = lastFilm;
+    window.addEventListener('keydown', keys);
+    // زرار «آخر فيلم» لو مفيش حاجة في المحرر
+    const code = (($('#code') || {}).value || '').trim();
+    if (!code && b) b.classList.add('pulse');
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
