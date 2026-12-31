@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.10";
+window.JM_BUILD = "2026.12.31.11";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -676,7 +676,7 @@ body.jmfullbody{overflow:hidden}
       <b>جوكر <span>موشن</span></b>
       <small>كود يطلع فيديو — من غير أي برنامج</small>
     </div>
-    <div class="badge">v3.10 · بيت رندر على تليفونك</div>
+    <div class="badge">v3.11 · بيت رندر على تليفونك</div>
   </header>
 
   <div class="resume" id="resume">
@@ -989,6 +989,7 @@ body.jmfullbody{overflow:hidden}
       <span class="sub">بيتحسب ويترندر هنا</span>
     </div>
     <button class="go" id="goBtn">حوّله فيديو</button>
+    <div class="jmtools" style="margin-top:9px"><button class="btn ghost" id="jmAudition" type="button">اسمع الـ SFX</button></div>
     <div class="jmtools" style="margin-top:9px">
       <button class="btn ghost" id="jmEst" type="button">قدّر الوقت</button>
       <button class="btn ghost" id="jmAuto" type="button">جودة تلقائية</button>
@@ -9268,6 +9269,85 @@ function frame(c, t, W, H) {
         e.target.value = '';
       };
     }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
+  else wire();
+})();
+
+</script>
+
+<script>
+/* ================= جوكر موشن — دفعة ٧: اسمع الـ SFX لوحده + رندر فيلم محفوظ ================= */
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  function toast(m, b) {
+    const t = $('#toast'); if (!t) return;
+    t.textContent = m; t.classList.toggle('bad', !!b); t.classList.add('on');
+    clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.remove('on'), 3400);
+  }
+  const st = () => (window.__jm && window.__jm.state) || {};
+
+  /* ---------- ٣٨: اسمع مؤثرات الفيلم لوحدها ---------- */
+  let ac = null, timers = [];
+  function stopSfx() { timers.forEach(t => clearTimeout(t)); timers = []; }
+  function audition() {
+    const s = st();
+    const cues = (s.comp && s.comp.sfx) || [];
+    if (!cues.length) { toast('الفيلم ده مفيهوش SFX', true); return; }
+    stopSfx();
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      ac.resume();
+    } catch (e) { toast('الصوت مش متاح: ' + e.message, true); return; }
+    if (!window.__jm || !window.__jm.playSfx) { toast('الصوت مش موصول', true); return; }
+    const btn = $('#jmAudition');
+    if (btn) { btn.disabled = true; btn.textContent = 'بيشتغل…'; }
+    cues.forEach(c => {
+      timers.push(setTimeout(() => { try { window.__jm.playSfx(ac, c); } catch (e) { } }, Math.max(0, c.t * 1000)));
+    });
+    const end = Math.max.apply(null, cues.map(c => c.t)) * 1000 + 900;
+    timers.push(setTimeout(() => {
+      if (btn) { btn.disabled = false; btn.textContent = 'اسمع الـ SFX'; }
+    }, end));
+    toast(cues.length + ' مؤثر — بيتشغلوا بترتيب الفيلم');
+  }
+
+  /* ---------- ٤٣: رندر فيلم محفوظ بضغطة ---------- */
+  function addRenderButtons() {
+    const box = $('#styFilms');
+    if (!box) return;
+    box.querySelectorAll('.styfilm').forEach(row => {
+      if (row.querySelector('.jmgo')) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'jmgo';
+      b.textContent = 'رندر';
+      b.style.cssText = 'margin-inline-start:8px;border:0;border-radius:9px;padding:6px 10px;font:700 11px inherit;background:#FF7A18;color:#0B1024;cursor:pointer';
+      b.onclick = ev => {
+        ev.stopPropagation();
+        const i = Number(row.dataset.i);
+        const films = JSON.parse(localStorage.getItem('jm.films') || '[]');
+        const f = films[i];
+        if (!f || !f.code) { toast('الفيلم ده مفيهوش كود محفوظ', true); return; }
+        if (window.__jm && window.__jm.applyCode) window.__jm.applyCode(f.code);
+        const tab = document.querySelector('.tab[data-tab="render"]');
+        if (tab) tab.click();
+        toast('الفيلم اتحمّل — دوس «حوّله فيديو»');
+      };
+      row.appendChild(b);
+    });
+  }
+  function watchFilms() {
+    const box = $('#styFilms');
+    if (!box) return;
+    new MutationObserver(addRenderButtons).observe(box, { childList: true });
+    addRenderButtons();
+  }
+
+  function wire() {
+    const a = $('#jmAudition');
+    if (a) a.onclick = audition;
+    watchFilms();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
