@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.12";
+window.JM_BUILD = "2026.12.31.13";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -676,7 +676,7 @@ body.jmfullbody{overflow:hidden}
       <b>جوكر <span>موشن</span></b>
       <small>كود يطلع فيديو — من غير أي برنامج</small>
     </div>
-    <div class="badge">v3.12 · بيت رندر على تليفونك</div>
+    <div class="badge">v3.13 · بيت رندر على تليفونك</div>
   </header>
 
   <div class="resume" id="resume">
@@ -957,8 +957,8 @@ body.jmfullbody{overflow:hidden}
       <label>مستوى الموسيقى — بتنخفض لوحدها تحت الفويس</label>
       <input type="range" id="musicVol" min="0" max="100" value="55">
     </div>
+    <canvas id="jmWave" style="display:block;width:100%;height:76px;border-radius:12px;background:#080D1E;border:1px solid rgba(255,255,255,.1);margin:12px 0 0"></canvas>
     <div class="pmeta" style="align-items:center;margin-top:10px">
-      <canvas id="jmWave" style="display:block;width:100%;height:72px;border-radius:12px;background:#080D1E;border:1px solid rgba(255,255,255,.1);margin:10px 0"></canvas>
       <span id="audioInfo">مفيش صوت — الفيديو هيطلع صامت</span>
       <button class="btn ghost" id="clearAudio">امسح الصوت</button>
     </div>
