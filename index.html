@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.1";
+window.JM_BUILD = "2026.12.31.2";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -3522,6 +3522,26 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
   }
 
 
+  // اتجاه النص: العربي يمين-لشمال زي ما هو، لكن سطر أرقام بحته (عدّاد أو نسبة أو وقت زي "3 / 7"
+  // أو "١٢٣/٤٥٦" أو "٥:٣٠") لازم يتقري شمال-يمين، وإلا الفواصل بتقلب ترتيب الأرقام في سياق RTL.
+  // حروف عربية بس (من غير أرقام ٠-٩ ولا علامات الترقيم العربية)
+  const RTL_SCRIPT = /[\u0620-\u064A\u066E-\u06D3\u06D5\u06E5-\u06E6\u06FA-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/;
+  const DIGITS = /[0-9\u0660-\u0669\u06F0-\u06F9]/;
+  const NUM_SEP = /[\/:.,\-\u2013\u2014\u00D7\u2212+]/;
+  const DIGIT_RUN = /[0-9\u0660-\u0669\u06F0-\u06F9]+/g;
+  function dirOf(str) {
+    const t = String(str);
+    if (RTL_SCRIPT.test(t)) return 'rtl';
+    if (DIGITS.test(t) && NUM_SEP.test(t)) return 'ltr';
+    return 'rtl';
+  }
+  // سطر أرقام بحته زي "3 / 7" أو "١٢٣ / ٤٥٦" أو "٥:٣٠": كل مجموعة أرقام بتتحط جوه عزل LTR
+  // (U+2066 … U+2069) عشان الفاصل اللي بينهم ما يقلبش ترتيبهم. الأرقام العربية (٠-٩) بتتعامل
+  // مع الفواصل كأنها حرف عربي، فمن غير العزل ده السطر بيتقري مقلوب.
+  function bidiNumbers(str) {
+    return String(str).replace(DIGIT_RUN, function (run) { return '\u2066' + run + '\u2069'; });
+  }
+
   function fontOf(size, fam, weight) {
     if (FONT_NAMES.indexOf(fam) < 0 && SYS_FONTS.indexOf(fam) < 0) {
       throw new Error('الخط مش موجود: "' + fam + '" — الأسماء المتاحة: ' + FONT_NAMES.join(' · '));
@@ -3540,7 +3560,9 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     ctx.font = fontOf(size, fam, o.weight);
     ctx.textAlign = o.align || 'center';
     ctx.textBaseline = o.baseline || 'middle';
-    ctx.direction = 'rtl';
+    const dir = (o.dir === 'ltr' || o.dir === 'rtl') ? o.dir : dirOf(str);
+    ctx.direction = dir;
+    if (dir === 'ltr') str = bidiNumbers(str);
     if (o.spacing && 'letterSpacing' in ctx) ctx.letterSpacing = o.spacing + 'px';
     if (o.shadow) { ctx.shadowColor = col(o.shadow, 'rgba(0,0,0,0.5)'); ctx.shadowBlur = num(o.shadowBlur === undefined ? 24 : o.shadowBlur, 24); }
     if (o.glow) { ctx.shadowColor = col(o.glow, 'rgba(255,255,255,0.4)'); ctx.shadowBlur = num(o.glowBlur === undefined ? 34 : o.glowBlur, 34); }
@@ -4301,12 +4323,14 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     var r = (t.ratio && t.ratio[kind]) || (t.ratio && t.ratio.body) || 0.05;
     return {
       font: k.font, weight: k.weight, size: Math.round((W || 1080) * r),
-      color: kind === 'body' ? p.palette.ink : t.color, spacing: t.spacing, align: t.align
+      color: kind === 'body' ? p.palette.ink : t.color, spacing: t.spacing, align: t.align,
+      // الأرقام (عدّاد، نسبة، وقت) بتتكتب شمال-يمين جوه سياق عربي — 'auto' معناها يحسبها من النص
+      dir: kind === 'num' ? 'auto' : undefined
     };
   };
 
   window.KIT = {
-    C, U, T, D, K, F, G, S, FONTS, FONT_NAMES,
+    C, U, T, D, K, F, G, S, FONTS, FONT_NAMES, dirOf, bidiNumbers,
     issues: issues,
     resetIssues: function () { issues.colors.length = 0; issues.numbers.length = 0; issues.capped = false; },
     isColor: isColor
