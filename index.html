@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.2";
+window.JM_BUILD = "2026.12.31.3";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -4979,10 +4979,50 @@ self.__MP4 = { ArrayBufferTarget, FileSystemWritableFileStreamTarget, Muxer, Str
     '        }) : null\n' +
     '      };\n}\n}).call(undefined)';
   const CODE_LINES_BEFORE = 5;   // سطور بتتضاف قبل كود المستخدم (عشان أرقام السطور في رسالة الغلط)
+  // الكود اللي جاي من شات الموديل بيبقى معاه كلام شرح قبله أو بعده، أو ملف ماركداون —
+  // بنشيله وقت الكومبايل بدل ما الكود كله يقع بغلط سينتاكس في سطر الشرح.
+  function stripProse(txt) {
+    let t = String(txt == null ? '' : txt).replace(/\r/g, '');
+    const before = t;
+    const fences = t.match(/```[a-zA-Z]*\r?\n[\s\S]*?```/g);
+    if (fences && fences.length) {
+      let best = '';
+      for (let i = 0; i < fences.length; i++) {
+        if (/function\s+frame\s*\(/.test(fences[i]) && fences[i].length > best.length) best = fences[i];
+      }
+      if (!best) best = fences[0];
+      t = best.replace(/^```[a-zA-Z]*\r?\n/, '').replace(/```\s*$/, '');
+    }
+    const lines = t.split('\n');
+    const prose = function (l) {
+      const v = l.trim();
+      if (!v) return false;
+      if (/^(\/\/|\/\*|\*|\}|\)|;)/.test(v)) return false;
+      return /[\u0600-\u06FF]/.test(v) && !/[;{}=()"'`\[\]<>]/.test(v);
+    };
+    let a = 0, b = lines.length - 1, cut = t !== before;
+    while (a <= b && (lines[a].trim() === '' || prose(lines[a]))) { if (prose(lines[a])) cut = true; a++; }
+    while (b >= a && (lines[b].trim() === '' || prose(lines[b]))) { if (prose(lines[b])) cut = true; b--; }
+    if (!cut) return String(txt == null ? '' : txt);
+    return lines.slice(a, b + 1).join('\n');
+  }
+
   function wrapCode(code) { return CODE_HEAD + code + CODE_TAIL; }
 
   function compile(code) {
-    const factory = new Function('__jm', wrapCode(code) + '\n//# sourceURL=joker-code.js');
+    const original = code;
+    let factory;
+    try {
+      factory = new Function('__jm', wrapCode(code) + '\n//# sourceURL=joker-code.js');
+    } catch (e) {
+      // لو الكود وقع بسبب كلام حواليه، بنشيل الكلام ونجرب تاني مرة واحدة بس
+      const cleaned = stripProse(code);
+      if (cleaned === code) throw e;
+      factory = new Function('__jm', wrapCode(cleaned) + '\n//# sourceURL=joker-code.js');
+      code = cleaned;
+      if (els.code && els.code.value === original) els.code.value = cleaned;
+      toast('اتشال الكلام الزايد من الكود — الكود بقى شغال');
+    }
     const mod = factory({ C: C, U: U, T: T, D: D, K: K, G: window.KIT.G, S: window.KIT.S, FONTS: window.KIT.FONTS });
     if (typeof mod.frame !== 'function') throw new Error('لازم الكود يكون فيه: function frame(ctx, t, W, H) { ... }');
     let dur = Number(mod.duration);
