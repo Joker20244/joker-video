@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2026.12.31.6";
+window.JM_BUILD = "2026.12.31.7";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -732,6 +732,7 @@ footer .specLink{display:inline-block;margin-top:8px;color:var(--orange2);text-d
       <button class="btn primary" id="styPrompt" type="button">برومبت الفيلم (نسخ)</button>
       <button class="btn" id="styDemo" type="button">شغّل الستايل</button>
     </div>
+    <div class="stybtns" style="grid-template-columns:1fr"><button class="btn ghost" id="stySave" type="button">نزّل الستايل كملف</button></div>
     <div class="styout" id="styOut"></div>
     <div class="styhd"><b>رد الموديل</b><span>السيناريو والكود مع بعض — الأداة تفصلهم</span></div>
     <textarea id="styPaste" spellcheck="false" placeholder="الزق الرد كامل هنا… حتى لو فيه ```js وكلام حواليه"></textarea>
@@ -8400,6 +8401,21 @@ function frame(c, t, W, H) {
         goTab('preview');
         jmToast('شغّلنا ستايل ' + st.name + ' — ٨ ثواني، شوفه في المعاينة');
       }
+    };
+
+    const bs = $('#stySave');
+    if (bs) bs.onclick = () => {
+      const st = byId(chosenId);
+      const txt = '/* جوكر موشن — ستايل "' + st.name + '" (' + st.tag + ')\n' + st.use + '\n\n' +
+        'حط البلوك ده أول ملف الفيلم زي ما هو، وبعدين اكتب المشاهد الجديدة فوقه.\n' +
+        'قواعد الستايل تحت البلوك. */\n\n' + st.pack.trim() + '\n\n/* ===== قواعد الستايل ===== */\n' + st.rules.trim() + '\n';
+      const blob = new Blob([txt], { type: 'text/javascript;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'joker-style-' + st.id + '.js';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+      jmToast('الستايل بينزل كملف — ابعته لأي موديل');
     };
 
     const bu = $('#styUse');
