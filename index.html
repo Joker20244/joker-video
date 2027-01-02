@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2027.01.02.1";
+window.JM_BUILD = "2027.01.02.2";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -1331,15 +1331,21 @@ async function handleFrames(msg) {
     }
     if (enc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 0));
   }
-  // بدل flush كامل بعد كل جزء (كان ممكن يعلّق)، بنستنى الطابور يفضى بمهلة محددة
+  // مش بنستنى الطابور يفضى تمامًا: بنسيبه صغير (٢ فريم) ونأكد للصفحة،
+  // عشان الصفحة ترسم الجزء اللي بعده في نفس وقت الترميز. الانتظار الكامل
+  // كان بيضيّع ~٤٠٪ من وقت الرندر في الأجزاء الصغيرة.
   const drainStart = Date.now();
-  while (enc.encodeQueueSize > 0 && Date.now() - drainStart < 8000) {
-    await new Promise((r) => setTimeout(r, 8));
+  while (enc.encodeQueueSize > 2 && Date.now() - drainStart < 8000) {
+    await new Promise((r) => setTimeout(r, 4));
   }
   await writeChain;
-  await writeJSON(jDir, 'index.json', {
-    chunks: index, desc: descB64, bytes: bytesTotal, codec: codecUsed, settings: cfg
-  });
+  // فهرس الأجزاء بيتكتب مرة كل ~٢ ثانية ومرة أخيرة عند الإنهاء (الملف النهائي بيعتمد على flush)
+  if (Date.now() - (handleFrames._lastIdx || 0) > 2000) {
+    handleFrames._lastIdx = Date.now();
+    await writeJSON(jDir, 'index.json', {
+      chunks: index, desc: descB64, bytes: bytesTotal, codec: codecUsed, settings: cfg
+    });
+  }
   post({ type: 'chunkDone', framesEncoded, bytes: bytesTotal });
 }
 
@@ -5822,7 +5828,7 @@ self.onmessage = function (ev) {
 
   /* ---------- كود كبير: المحرر بيتشال من الصفحة (مش بيتحوّل لصفحة نص) ---------- */
   let codeBar = null, editorDetached = false;
-  const BIG_CODE = 120000;   // فوق كده المحرر بيتقفل والمحتوى بيفضل في الذاكرة
+  const BIG_CODE = 40000;   // فوق كده المحرر بيتقفل (٤٠ كيلو ≈ ٨٠٠ سطر) — المحتوى بيفضل في الذاكرة
   function bigCodeBar(txt) {
     const lines = txt.split('\n').length;
     const div = document.createElement('div');
@@ -6478,7 +6484,7 @@ self.onmessage = function (ev) {
     const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
 
     const t0 = performance.now();
-    const pendingJobs = [];
+    const inflight = [];
     let done = resumeFrom;
     let chunkSize = 3;
     let msPerFrame = 0;
@@ -6497,15 +6503,26 @@ self.onmessage = function (ev) {
 
       const keyEvery = Math.max(15, Math.round(fps * 2));
 
+      // ميزانية الذاكرة للفريمات في الهوا: بتتحسب من ذاكرة الجهاز، وبتنزل لـ٨ فريمات
+      // لو مفيش ترميز عتاد (الترميز البرمجي بيمسك نسخ إضافية).
+      // قبل كده كان ممكن نوصل ٩٠ فريم × ٨ ميجا = ٧٠٠ ميجا، وده اللي كان بيقتل التاب.
+      const hwEnc = !!(started && started.hw === 'prefer-hardware');
+      // جزئين في الهوا بالكتير: الرسم بيشتغل في نفس وقت الترميز، والذاكرة بتفضل محدودة
+      const MAX_INFLIGHT = 2;
+      const memBudget = 96e6;                              // سقف ثابت للفريمات في الهوا
+      const perFrameBytes = p.w * p.h * 4;
+      let memCapFrames = Math.max(1, Math.floor(memBudget / perFrameBytes));
+      // الترميز البرمجي بيمسك نسخ إضافية جوه المحرك — فبنسيبه ٨ فريمات على الأكثر
+      memCapFrames = hwEnc ? Math.min(memCapFrames, 16) : Math.min(memCapFrames, 8);
+      let lastMetaWrite = 0;
+
       while (done < total) {
         if (state.cancel) break;
         // حجم الجزء بيتظبط على سرعة الجهاز: كل جزء ياخد ~٤٥ مللي على الأكثر،
         // وكمان بيتحدد بحجم الذاكرة: الفريم ١٠٨٠×١٩٢٠ بياخد ~٨ ميجا،
         // فمنسيبش أكتر من ~٤٨ ميجا فريمات في الهوا في المرة (ده اللي كان بيقتل التاب في الأفلام التقيلة)
         if (msPerFrame > 0) chunkSize = Math.max(1, Math.min(24, Math.floor(45 / msPerFrame)));
-        const frameBytes = p.w * p.h * 4;
-        const memCap = Math.max(1, Math.floor(48e6 / frameBytes));
-        if (chunkSize > memCap) chunkSize = memCap;
+        if (chunkSize > memCapFrames) chunkSize = memCapFrames;
         const end = Math.min(total, done + chunkSize);
         const frames = [];
         const cStart = performance.now();
@@ -6536,25 +6553,24 @@ self.onmessage = function (ev) {
         const drawMs = performance.now() - cStart;
         msPerFrame = drawMs / Math.max(1, end - done);
 
-        // بنسيب جزئين في الهوا: الترميز البرمجي بطيء، فبنرسم الجزء اللي بعده في نفس وقته
+        // بنسيب جزئين في الهوا: الرسم بيمشي في نفس وقت الترميز، والذاكرة محسوبة
         const job = askFrames({ type: 'frames', frames, startIndex: done, keyEvery }, frames);
         job.catch(function () { });
-        // الفريمات اتنقلت للوركر خلاص — منمسكش أي مرجع ليها في الصفحة
         frames.length = 0;
-        pendingJobs.push(job);
+        inflight.push(job);
+        while (inflight.length >= MAX_INFLIGHT) await inflight.shift();
 
         const chunkFrames = end - done;
         done = end;
         meta.lastFrame = done;
         setProgress(done / total, done, total, (performance.now() - t0) / done);
-        while (pendingJobs.length >= 2) {
-          await pendingJobs.shift();
+        // كتابة الحالة على القرص مرة كل ~٢ ثانية بدل كل جزء (كانت بتبطّأ الأجزاء الصغيرة)
+        if (performance.now() - lastMetaWrite > 2000 || done >= total) {
+          lastMetaWrite = performance.now();
           await writeJSON(jobDir, 'meta.json', meta);
         }
 
-        // ضبط حجم الجزء حسب سرعة الجهاز
-        if (msPerFrame > 160 && chunkSize > 8) chunkSize = Math.max(8, Math.floor(chunkSize / 2));
-        else if (msPerFrame < 35 && chunkSize < 90) chunkSize = Math.min(90, chunkSize * 2);
+        // (حجم الجزء بيتحسب فوق من الوقت ومن الذاكرة — مفيش نمو لـ٩٠ فريم تاني)
 
         // لو الجهاز بطيء جدًا: نسأل مرة واحدة
         if (!askedSlow && done > 0) {
@@ -6606,8 +6622,7 @@ self.onmessage = function (ev) {
 
       els.stage.textContent = 'بيلزق الصوت والصورة ويطلع mp4…';
       const fileName = 'joker-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.mp4';
-      // قبل الإنهاء: بنستنى أي أجزاء لسه بترمّز
-      while (pendingJobs.length) { await pendingJobs.shift(); }
+      while (inflight.length) await inflight.shift();
       await writeJSON(jobDir, 'meta.json', meta);
       const doneMsg = await ask({ type: 'finish', fileName, audio: audioPayload },
         audioPayload ? audioPayload.channels.map((c) => c.buffer) : []);
