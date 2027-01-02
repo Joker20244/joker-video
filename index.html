@@ -8,7 +8,7 @@
 /* نسخة الصفحة: بتتغير مع كل ديبلوي. version.json بيقول أحدث نسخة منشورة،
    ولو اللي شغال عند المستخدم أقدم، الصفحة بتعمل تحديث لوحدها مرة واحدة،
    ولو لسه قديمة بعد كده بتظهرله لافتة واضحة إنه محتاج يحدّث. */
-window.JM_BUILD = "2027.01.02.2";
+window.JM_BUILD = "2027.01.02.3";
 (function () {
   var RUNNING = window.JM_BUILD, KEY = "jm.buildTried", busy = false;
   function banner(published) {
@@ -5745,8 +5745,11 @@ self.onmessage = function (ev) {
     if (!undoBase) { undoBase = s; return; }
     if (s.code === undoBase.code && s.project === undoBase.project) return;
     const now = Date.now();
-    // تعديلات متتابعة (كتابة في المحرر) بتتدمج في خطوة واحدة
-    if (!force && now - undoLastAt < 1800) { undoBase = s; undoLastAt = now; return; }
+    // تعديلات متتابعة (كتابة في المحرر) بتتدمج في خطوة واحدة — بس مش لما الكود يتغير جذريًا
+    // (لصق فيلم جديد، أو مسح الكل): دي لازم تبقى خطوة كاملة ترجع لوحدها
+    const a = (undoBase.code || '').length, b = (s.code || '').length;
+    const smallEdit = a && b && Math.abs(a - b) < Math.max(400, a * 0.3);
+    if (!force && smallEdit && now - undoLastAt < 1800) { undoBase = s; undoLastAt = now; return; }
     undoStack.push(undoBase);
     if (undoStack.length > UNDO_LIMIT) undoStack.shift();
     redoStack.length = 0;
@@ -5877,6 +5880,7 @@ self.onmessage = function (ev) {
     state.errCount = 0; state.lastErr = null;
     const eb = $('#errBox'); if (eb) eb.className = 'errbox';
     if (!code || !code.trim()) {
+      undoCommit(true);          // الحالة اللي قبل المسح تتحفظ كخطوة كاملة
       state.comp = null;
       els.stage.textContent = 'المحرر فاضي — الزق كود أو حمّل نموذج';
       return;
